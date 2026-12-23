@@ -1,0 +1,14 @@
+{
+  "map": {"name":"3d-map-explainer","label":"Relief map documentary","direction":"satellite/relief maps, cobalt drafting grid, die-cut props, moving camera, one hero label, map-source verification","seconds":40,"preview":"blueprint"},
+  "puzzle": {"name":"all_answers_science","label":"Science and logic puzzle","direction":"navy blueprint, live diagrams, contrast intuitive trap with correct proof, amber accents","seconds":40,"preview":"blueprint"},
+  "deadpan": {"name":"cgp-grey-style","label":"Deadpan cartoon essay","direction":"neutral classroom, original cartoon host, rapid diagrams, option comparisons, restrained comic cuts","seconds":45,"preview":"cartoon"},
+  "mechanical": {"name":"engineered_within_3d","label":"Mechanical cutaway","direction":"functional part colors, exploded assembly, verified kinematics, tactile foley","seconds":40,"preview":"mechanism"},
+  "noir": {"name":"fern_3d_documentary","label":"Noir documentary","direction":"moody dioramas, warm accents, sourced evidence, restrained investigation graphics","seconds":55,"preview":"noir"},
+  "whiteboard": {"name":"minutephysics_explainer","label":"Drawn science","direction":"paper, progressive ink strokes, blue and orange contrasts, visual proof","seconds":40,"preview":"whiteboard"},
+  "paint": {"name":"paint_explainer","label":"Paint comedy","direction":"white canvas, original expressive cartoon faces, rapid deadpan visual gags","seconds":30,"preview":"cartoon"},
+  "hybrid": {"name":"rick_clips_3d_explainer","label":"Cartoon in cinematic worlds","direction":"original expressive cutout characters, painted sets, warm/cool lights, visual metaphors","seconds":40,"preview":"cartoon"},
+  "blocky": {"name":"roblox_style_3d","label":"Blocky storytime","direction":"original blocky character rigs, clear faction colors, dramatic acting and cliffhangers","seconds":40,"preview":"blocky"},
+  "editorial": {"name":"vox_style_explainer","label":"Editorial explainer","direction":"paper collage, yellow highlights, source labels, verified charts, match cuts","seconds":50,"preview":"editorial"},
+  "physics": {"name":"zackd_films_explainer","label":"Visual physics explainer","direction":"minimal models, macro camera, visual cause/effect, clear cutaway and physics proof","seconds":40,"preview":"mechanism"},
+  "parallax": {"name":"zelva_parallax_story","label":"Illustrated parallax story","direction":"ink-wash layers, foreground occlusion, warm vintage palette, consistent characters and depth","seconds":55,"preview":"parallax"}
+}

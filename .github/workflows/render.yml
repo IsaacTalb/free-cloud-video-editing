@@ -1,0 +1,38 @@
+name: Kaggle video relay
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Approved private job ID only
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: cloud-video-render
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install kaggle==2.2.6 requests==2.32.5
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - name: Claim approved job, run Kaggle, deliver privately
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_OWNER_ID: ${{ secrets.TELEGRAM_OWNER_ID }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_OWNER: ${{ vars.KAGGLE_OWNER }}
+          KAGGLE_MODEL_DATASET: ${{ vars.KAGGLE_MODEL_DATASET }}
+          KAGGLE_MODEL_PATH: ${{ vars.KAGGLE_MODEL_PATH }}
+          KAGGLE_GPU: ${{ vars.KAGGLE_GPU }}
+          ENABLE_NETWORK_TTS: ${{ vars.ENABLE_NETWORK_TTS }}
+        run: python runner/bridge.py "$JOB_ID"

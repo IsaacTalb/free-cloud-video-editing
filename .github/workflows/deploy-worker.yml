@@ -1,0 +1,53 @@
+name: Deploy Cloudflare Worker
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloud-video-worker-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_D1_ID: ${{ vars.CLOUDFLARE_D1_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_OWNER_ID: ${{ secrets.TELEGRAM_OWNER_ID }}
+      TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+      RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
+      GITHUB_TOKEN_FOR_DISPATCH: ${{ secrets.GITHUB_TOKEN_FOR_DISPATCH }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Validate and bind existing D1 database
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const keys=['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_D1_ID','TELEGRAM_BOT_TOKEN','TELEGRAM_OWNER_ID','TELEGRAM_WEBHOOK_SECRET','RUNNER_SECRET','GITHUB_TOKEN_FOR_DISPATCH'];
+          if(keys.some(k=>!process.env[k]))throw Error('Missing one or more deployment settings');
+          if(!/^[0-9a-f-]{36}$/.test(process.env.CLOUDFLARE_D1_ID))throw Error('Invalid D1 ID');
+          const cfg=JSON.parse(fs.readFileSync('wrangler.jsonc','utf8'));
+          cfg.d1_databases[0].database_id=process.env.CLOUDFLARE_D1_ID;
+          fs.writeFileSync('wrangler.deploy.json',JSON.stringify(cfg));
+          JS
+      - run: npx wrangler d1 migrations apply cloud-video-jobs --remote --config wrangler.deploy.json
+      - run: npx wrangler deploy --config wrangler.deploy.json
+      - name: Update Worker secrets without logging values
+        run: |
+          umask 077
+          secret_file="$(mktemp)"
+          trap 'rm -f "$secret_file" wrangler.deploy.json' EXIT
+          node --input-type=module - "$secret_file" <<'JS'
+          import fs from 'node:fs';
+          const keys=['TELEGRAM_BOT_TOKEN','TELEGRAM_OWNER_ID','TELEGRAM_WEBHOOK_SECRET','RUNNER_SECRET'];
+          const config=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+          config.GITHUB_TOKEN=process.env.GITHUB_TOKEN_FOR_DISPATCH;
+          fs.writeFileSync(process.argv[2],JSON.stringify(config),{mode:0o600});
+          JS
+          npx wrangler secret bulk "$secret_file" --config wrangler.deploy.json

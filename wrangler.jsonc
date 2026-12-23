@@ -1,0 +1,15 @@
+{
+  "name": "free-cloud-video-editing",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    "GITHUB_REPOSITORY": "IsaacTalb/free-cloud-video-editing",
+    "GITHUB_REF": "main",
+    "GITHUB_WORKFLOW": "render.yml"
+  },
+  "d1_databases": [
+    {"binding":"DB","database_name":"cloud-video-jobs","database_id":"REPLACE_WITH_D1_DATABASE_ID","migrations_dir":"migrations"}
+  ],
+  "triggers":{"crons":["*/5 * * * *"]}
+}
