@@ -41,6 +41,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
           GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE }}
+          GEMINI_TTS_RPM: ${{ vars.GEMINI_TTS_RPM }}
           GEMINI_TTS_MAX_REQUESTS: ${{ vars.GEMINI_TTS_MAX_REQUESTS }}
           ENABLE_NETWORK_TTS: ${{ vars.ENABLE_NETWORK_TTS }}
         run: python -m runner.bridge "$JOB_ID"

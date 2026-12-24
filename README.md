@@ -46,6 +46,7 @@ For full first-time Telegram, GitHub, Cloudflare and Kaggle setup see [setup ins
   - `GEMINI_TTS_MODEL`: `gemini-3.8-flash-tts` (default) or `gemini-3.8-flash-lite-tts`
   - `GEMINI_TTS_VOICE`: `Charon` (default), `Kore`, `Puck`, `Aoede`, `Fenrir`, `Zephyr`, `Achernar`, `Orus`, `Leda`
   - `GEMINI_TTS_MAX_REQUESTS`: default `12` (range `1–16`)
+  - `GEMINI_TTS_RPM`: default `2`, request starts spaced at least 31 seconds apart. Set to your actual model/project quota or lower (range 1–60); shared project traffic can still exhaust it. Check [AI Studio rate limits](https://aistudio.google.com/rate-limit). A 429 stops the job; no retries or key rotation. Daily quota resets at midnight Pacific.
 
 ## Daniel pilot fixture & local rendering
 

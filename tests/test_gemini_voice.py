@@ -36,7 +36,7 @@ class GeminiTest(unittest.TestCase):
         post.assert_called_once()
     def test_real_audio_transfer_and_render_fixture(self):
         post=Mock(return_value=self.response())
-        bundle=gemini_voice.prepare_tracks(self.job,self.env,post)
+        bundle=gemini_voice.prepare_tracks(self.job,self.env,post,clock=lambda:0,sleep=Mock())
         self.assertEqual(post.call_count,2)
         for index,call in enumerate(post.call_args_list):
             self.assertEqual(call.args[0],gemini_voice.ENDPOINT)
@@ -61,6 +61,32 @@ class GeminiTest(unittest.TestCase):
             self.assertEqual(report["voice"],"Gemini Charon")
             self.assertTrue(report["verified_decode"])
             self.assertTrue((out/"video.mp4").is_file())
+    def test_request_pacing_and_rate_limit_stops_without_key_rotation(self):
+        now=[0.0]
+        sleeps=[]
+        def sleep(seconds):
+            sleeps.append(seconds)
+            now[0]+=seconds
+        limit=Mock(status_code=429)
+        limit.json.return_value={"error":{"message":"raw private value", "details":[
+            {"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel"}]},
+            {"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"15.2s"}]}}
+        post=Mock(side_effect=[self.response(),limit])
+        with self.assertRaisesRegex(gemini_voice.VoiceError,"per-minute project rate limit reached.*16s.*not retried") as caught:
+            gemini_voice.prepare_tracks(self.job,self.env,post,clock=lambda:now[0],sleep=sleep)
+        self.assertNotIn("raw private value",str(caught.exception))
+        self.assertEqual(sleeps,[31.0])
+        self.assertEqual(post.call_count,2)
+        self.assertTrue(all(c.kwargs["headers"]["x-goog-api-key"]==self.env["GEMINI_API_KEY"] for c in post.call_args_list))
+    def test_daily_quota_and_invalid_pacing(self):
+        resp=Mock(status_code=429)
+        resp.json.return_value={"error":{"details":[{"@type":"type.googleapis.com/google.rpc.QuotaFailure",
+            "violations":[{"quotaMetric":"generate_requests_per_model_per_day"}]}]}}
+        self.assertIn("daily project quota",gemini_voice.quota_reason(resp))
+        post=Mock()
+        with self.assertRaisesRegex(gemini_voice.VoiceError,"GEMINI_TTS_RPM"):
+            gemini_voice.prepare_tracks(self.job,{**self.env,"GEMINI_TTS_RPM":"0"},post)
+        post.assert_not_called()
     def test_mismatched_tracks_fail_before_render(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError,"does not match"):
