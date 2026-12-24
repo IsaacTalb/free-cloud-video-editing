@@ -1,14 +1,98 @@
 {
-  "map": {"name":"3d-map-explainer","label":"Relief map documentary","direction":"satellite/relief maps, cobalt drafting grid, die-cut props, moving camera, one hero label, map-source verification","seconds":40,"preview":"map","tier":"3D WebGL (Three.js)"},
-  "puzzle": {"name":"all_answers_science","label":"Science and logic puzzle","direction":"navy blueprint, live diagrams, contrast intuitive trap with correct proof, amber accents","seconds":40,"preview":"puzzle","tier":"2D procedural animation (Canvas)"},
-  "deadpan": {"name":"cgp-grey-style","label":"Deadpan cartoon essay","direction":"neutral classroom, original cartoon host, rapid diagrams, option comparisons, restrained comic cuts","seconds":45,"preview":"deadpan","tier":"2D procedural animation (Canvas)"},
-  "mechanical": {"name":"engineered_within_3d","label":"Mechanical cutaway","direction":"functional part colors, exploded assembly, verified kinematics, tactile foley","seconds":40,"preview":"mechanical","tier":"3D WebGL (Three.js)"},
-  "noir": {"name":"fern_3d_documentary","label":"Noir documentary","direction":"moody dioramas, warm accents, sourced evidence, restrained investigation graphics","seconds":55,"preview":"noir","tier":"3D WebGL (Three.js)"},
-  "whiteboard": {"name":"minutephysics_explainer","label":"Drawn science","direction":"paper, progressive ink strokes, blue and orange contrasts, visual proof","seconds":40,"preview":"whiteboard","tier":"2D procedural animation (Canvas)"},
-  "paint": {"name":"paint_explainer","label":"Paint comedy","direction":"white canvas, original expressive cartoon faces, rapid deadpan visual gags","seconds":30,"preview":"cartoon","tier":"2D procedural animation (Canvas)"},
-  "hybrid": {"name":"rick_clips_3d_explainer","label":"Cartoon in cinematic worlds","direction":"original expressive cutout characters, painted sets, warm/cool lights, visual metaphors","seconds":40,"preview":"hybrid","tier":"3D WebGL (Three.js)"},
-  "blocky": {"name":"roblox_style_3d","label":"Blocky storytime","direction":"original blocky character rigs, clear faction colors, dramatic acting and cliffhangers","seconds":40,"preview":"blocky","tier":"3D WebGL (Three.js)"},
-  "editorial": {"name":"vox_style_explainer","label":"Editorial explainer","direction":"paper collage, yellow highlights, source labels, verified charts, match cuts","seconds":50,"preview":"editorial","tier":"2D procedural animation (Canvas)"},
-  "physics": {"name":"zackd_films_explainer","label":"Visual physics explainer","direction":"minimal models, macro camera, visual cause/effect, clear cutaway and physics proof","seconds":40,"preview":"physics","tier":"3D WebGL (Three.js)"},
-  "parallax": {"name":"zelva_parallax_story","label":"Illustrated parallax story","direction":"ink-wash layers, foreground occlusion, warm vintage palette, consistent characters and depth","seconds":55,"preview":"parallax","tier":"3D WebGL (Three.js)"}
+  "map": {
+    "name": "3d-map-explainer",
+    "label": "Relief map documentary",
+    "direction": "Illustrative relief terrain, route markers, moving camera and map-style labels (not real geodata).",
+    "seconds": 40,
+    "preview": "map",
+    "tier": "3D WebGL (Three.js)"
+  },
+  "puzzle": {
+    "name": "all_answers_science",
+    "label": "Science and logic puzzle",
+    "direction": "Blueprint-style diagrams, separate given information from schematic illustrations.",
+    "seconds": 40,
+    "preview": "puzzle",
+    "tier": "2D procedural animation (Canvas)"
+  },
+  "deadpan": {
+    "name": "cgp-grey-style",
+    "label": "Deadpan cartoon essay",
+    "direction": "Original cartoon presenter, visual comparisons and understated comedy.",
+    "seconds": 45,
+    "preview": "deadpan",
+    "tier": "2D procedural animation (Canvas)"
+  },
+  "mechanical": {
+    "name": "engineered_within_3d",
+    "label": "Mechanical cutaway",
+    "direction": "Schematic 3D gears and cutaway parts, motion and explanatory labels; not validated engineering simulation.",
+    "seconds": 40,
+    "preview": "mechanical",
+    "tier": "3D WebGL (Three.js)"
+  },
+  "noir": {
+    "name": "fern_3d_documentary",
+    "label": "Noir documentary",
+    "direction": "Moody 3D dioramas, atmospheric lighting and investigation-style scenes.",
+    "seconds": 55,
+    "preview": "noir",
+    "tier": "3D WebGL (Three.js)"
+  },
+  "whiteboard": {
+    "name": "minutephysics_explainer",
+    "label": "Drawn science",
+    "direction": "Progressive hand-drawn strokes, subject-aware diagrams and contrasting accents.",
+    "seconds": 40,
+    "preview": "whiteboard",
+    "tier": "2D procedural animation (Canvas)"
+  },
+  "paint": {
+    "name": "paint_explainer",
+    "label": "Paint comedy",
+    "direction": "Original illustrated characters and props, expressive motion and quick comedy beats.",
+    "seconds": 30,
+    "preview": "cartoon",
+    "tier": "2D procedural animation (Canvas)"
+  },
+  "hybrid": {
+    "name": "rick_clips_3d_explainer",
+    "label": "Cartoon in cinematic worlds",
+    "direction": "Original cartoon cutouts and props in cinematic 3D environments.",
+    "seconds": 40,
+    "preview": "hybrid",
+    "tier": "3D WebGL (Three.js)"
+  },
+  "blocky": {
+    "name": "roblox_style_3d",
+    "label": "Blocky storytime",
+    "direction": "Roblox-inspired original articulated block characters, environments, expressions and storytime acting.",
+    "seconds": 40,
+    "preview": "blocky",
+    "tier": "3D WebGL (Three.js)"
+  },
+  "editorial": {
+    "name": "vox_style_explainer",
+    "label": "Editorial explainer",
+    "direction": "Editorial collage, subject-aware illustration and script-supported figures.",
+    "seconds": 50,
+    "preview": "editorial",
+    "tier": "2D procedural animation (Canvas)"
+  },
+  "physics": {
+    "name": "zackd_films_explainer",
+    "label": "Visual physics explainer",
+    "direction": "3D schematic motion and visual cause/effect; illustrative rather than a validated simulation.",
+    "seconds": 40,
+    "preview": "physics",
+    "tier": "3D WebGL (Three.js)"
+  },
+  "parallax": {
+    "name": "zelva_parallax_story",
+    "label": "Illustrated parallax story",
+    "direction": "Illustrated layered environments with foreground and background depth.",
+    "seconds": 55,
+    "preview": "parallax",
+    "tier": "3D WebGL (Three.js)"
+  }
 }

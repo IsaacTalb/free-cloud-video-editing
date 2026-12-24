@@ -14,8 +14,37 @@ async function say(env,text){
   });
   if(!res.ok||!(await res.json()).ok)throw Error('telegram reply failed');
 }
-const styleList=()=>Object.entries(styles).map(([id,s])=>id+' — '+s.label).join('\n');
-const help=()=>'Send a script directly (paint comedy), or choose a style:\n/new blocky script <your story>\n/new physics idea <topic>\n/new whiteboard scenes <one scene per line>\n/styles — all creative briefs\n/render <job id> — approve a render\n/status [job id]\n/cancel <job id>\nSupports 7 Three.js 3D styles and 5 procedural 2D styles. Drafts require explicit /render approval.';
+const BOT_VERSION='studio-menu-v2';
+const styleList=()=>{
+  const group=prefix=>Object.entries(styles).filter(([,s])=>s.tier.startsWith(prefix)).map(([id,s])=>id+' — '+s.label).join('\n');
+  return '🎬 VIDEO STYLES\n\n3D & 2.5D • Three.js\n'+group('3D')+
+    '\n\n2D • Illustrated Canvas\n'+group('2D')+
+    '\n\n/style <id> — details and example command\n/new <style> script <your narration>';
+};
+const help=()=>[
+  '🎬 Cloud Video Studio',
+  '12 styles • Vertical 9:16 Shorts / Reels / TikTok',
+  '',
+  '1. Choose your style: /styles',
+  '2. Create a draft:',
+  '/new blocky script <your story>',
+  '/new whiteboard scenes <one narrated scene per line>',
+  '/new physics idea <topic>',
+  'Or send narration directly (defaults to paint).',
+  '3. Approve: /render <job id>',
+  '',
+  '/style <id> — style details',
+  '/status [job id] — progress',
+  '/cancel <job id> — cancel a draft or queued job',
+  '',
+  'Studio engine: 7 Three.js 3D/2.5D and 5 animated 2D styles, captions, narration and planned contextual sound effects. Gemini speech is optional when configured. Idea mode needs an attached local model; use script/scenes with Gemini. Results are procedural renders; review before publishing.',
+].join('\n');
+const describeStyle=id=>{
+  if(!Object.hasOwn(styles,id))return 'Unknown style. Send /styles for available choices.';
+  const s=styles[id];
+  return '🎨 '+s.label+' ('+id+')\n'+s.tier+' • 9:16 • target '+s.seconds+'s\n'+s.direction+
+    '\n\nTry: /new '+id+' script <your narration>\nOr: /new '+id+' scenes <one narrated scene per line>';
+};
 async function dispatch(env){
   // A conditional D1 update is the dispatch throttle, including webhook redeliveries.
   const t=now();
@@ -40,7 +69,8 @@ async function telegram(req,env,ctx){
   const seen=await db(env,'INSERT OR IGNORE INTO updates VALUES (?,?) RETURNING id',update.update_id,t).first();
   if(!seen)return json({ok:true});
   const input=m.text.trim();let reply=help(), enqueue=false;
-  if(input==='/styles')reply=styleList()+'\n\n7 styles render in Three.js 3D WebGL; 5 render via distinct procedural 2D Canvas pipelines.';
+  if(input==='/styles')reply=styleList();
+  else if(input.startsWith('/style '))reply=describeStyle(input.slice(7).trim().toLowerCase());
   else if(input==='/start'||input==='/help')reply=help();
   else if(input==='/status'){
     const {results}=await db(env,'SELECT id,style,state,detail FROM jobs ORDER BY created_at DESC LIMIT 6').all();
@@ -54,7 +84,7 @@ async function telegram(req,env,ctx){
     const changed=idPattern.test(id)&&await db(env,`UPDATE jobs SET state='queued',updated_at=? WHERE id=? AND state='draft'
       AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running'))<3
       AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running','delivered','failed','needs_review') AND updated_at>=?)<6 RETURNING id`,t,id,t-86400).first();
-    if(changed){reply='Queued '+id+'. I will send a 9:16 preview after rendering. Use /status '+id;enqueue=true;}
+    if(changed){reply='Queued '+id+'. Your 9:16 studio render is waiting. Results depend on the configured render and voice engines. Use /status '+id;enqueue=true;}
     else reply='Not queued. Check the job ID/state and the 3-active / 6-per-day limits.';
   }else if(input.startsWith('/cancel ')){
     const id=input.slice(8).trim();
@@ -65,7 +95,7 @@ async function telegram(req,env,ctx){
     if(match&&Object.hasOwn(styles,match[1])&&match[3].length<=2800){
       const [,style,kind,prompt]=match,id=crypto.randomUUID().replaceAll('-','').slice(0,12);
       await db(env,"INSERT INTO jobs(id,chat_id,style,kind,prompt,state,created_at,updated_at) VALUES (?,?,?,?,?,'draft',?,?)",id,env.TELEGRAM_OWNER_ID,style,kind,prompt,t,t).run();
-      reply='Draft '+id+'\n'+styles[style].label+' • vertical 9:16 • target '+styles[style].seconds+'s (actual narration may differ)\n'+styles[style].direction+'\n\n'+prompt.slice(0,450)+'\n\nApprove storyboard preview: /render '+id;
+      reply='Draft '+id+'\n'+styles[style].label+' • '+styles[style].tier+' • 9:16 • target '+styles[style].seconds+'s (actual duration may differ)\n'+styles[style].direction+'\n\n'+prompt.slice(0,450)+'\n\nApprove studio render: /render '+id;
     }
   }
   if(enqueue)ctx.waitUntil(dispatch(env).catch(()=>{}));
@@ -93,7 +123,7 @@ async function runner(req,env,path){
 export default {
   async fetch(req,env,ctx){
     const path=new URL(req.url).pathname;
-    if(path==='/health'&&req.method==='GET')return json({service:'cloud-video-studio',configured:configured(env)});
+    if(path==='/health'&&req.method==='GET')return json({service:'cloud-video-studio',configured:configured(env),bot_version:BOT_VERSION});
     if(req.method!=='POST')return json({error:'not found'},404);
     if(!configured(env))return json({error:'not configured'},503);
     if(Number(req.headers.get('Content-Length')||0)>60000)return json({error:'too large'},413);

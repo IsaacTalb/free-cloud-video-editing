@@ -23,7 +23,7 @@ test('authorization, draft approval, idempotency, private dispatch, claim and fi
   assert.equal(calls.length,0);
   assert.equal((await msg(3,'/new paint script Secret narration.')).status,200);
   const id=db.prepare('SELECT id FROM jobs').get().id;
-  assert.match(calls[0].body.text,/Approve storyboard/);
+  assert.match(calls[0].body.text,/Approve studio render/);
   assert.equal((await msg(3,'/new paint script Secret narration.')).status,200);
   assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,1);
   assert.equal(calls.length,1);
@@ -46,4 +46,25 @@ test('cancel and no unsolicited jobs',async()=>{
   await msg(8,'/render '+id);
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(id).state,'cancelled');
   assert.equal((await (await runner('claim',{id})).json()).job,null);
+});
+
+test('studio help and grouped style menu are accurate and do not create jobs',async()=>{
+  const before=db.prepare('SELECT count(*) n FROM jobs').get().n;
+  await msg(9,'/start');
+  const help=calls.at(-1).body.text;
+  assert.match(help,/Cloud Video Studio/);
+  assert.match(help,/7 Three\.js 3D/);
+  assert.match(help,/5 animated 2D/);
+  assert.match(help,/Gemini speech is optional/);
+  await msg(10,'/styles');
+  const list=calls.at(-1).body.text;
+  for(const style of ['blocky','map','mechanical','physics','noir','hybrid','parallax','paint','puzzle','whiteboard','deadpan','editorial'])assert.match(list,new RegExp(style+' —'));
+  await msg(11,'/style blocky');
+  assert.match(calls.at(-1).body.text,/Roblox-inspired/);
+  assert.match(calls.at(-1).body.text,/new blocky script/);
+  await msg(12,'/style missing');
+  assert.match(calls.at(-1).body.text,/Unknown style/);
+  assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,before);
+  const health=await (await worker.fetch(new Request('https://test/health'),env,ctx)).json();
+  assert.equal(health.bot_version,'studio-menu-v2');
 });
