@@ -52,13 +52,14 @@ def _speech_envelope(narration: np.ndarray, sr: int = SAMPLE_RATE) -> np.ndarray
         return np.zeros(0, dtype=np.float32)
     win = max(1, int(sr * 0.04))
     sq = narration.astype(np.float64) ** 2
-    kernel = np.ones(win, dtype=np.float64) / win
-    rms = np.sqrt(np.convolve(sq, kernel, mode="same"))
+    padded = np.pad(sq, (win // 2, win - 1 - win // 2))
+    prefix = np.concatenate(([0.0], np.cumsum(padded, dtype=np.float64)))
+    rms = np.sqrt(np.maximum(0.0, (prefix[win:] - prefix[:-win]) / win))
     active = np.clip((rms - 0.012) / 0.045, 0.0, 1.0)
     # Release smoothing ~220ms so ducking never pumps harshly
     smooth = np.zeros_like(active)
-    att = math.exp(-1.0 / max(1.0, sr * 0.015))
-    rel = math.exp(-1.0 / max(1.0, sr * 0.220))
+    att = math.exp(-128.0 / max(1.0, sr * 0.015))
+    rel = math.exp(-128.0 / max(1.0, sr * 0.220))
     val = 0.0
     for i in range(0, len(active), 128):
         target = float(np.max(active[i:i + 128]))
@@ -196,7 +197,8 @@ def build_multitrack_mix(
 
         # Place purposeful SFX cues for this shot
         for cue in shot.get("sfx", []):
-            abs_t = shot_start + float(cue.get("at", 0.0))
+            at = min(float(cue.get("at", 0.0)), max(0.0, shot["duration"] - 0.1))
+            abs_t = shot_start + at
             if cue["category"] == "silence" or cue["asset"] == "silence":
                 cue_sheet_cues.append({
                     "shot_id": shot["id"],
@@ -212,9 +214,11 @@ def build_multitrack_mix(
 
             asset_path = resolve_asset_path(cue["asset"], sfx_dir)
             if asset_path is None:
-                continue
+                raise RuntimeError("Planned SFX asset missing or unauthorized")
             sfx_clip = _read_wav_mono(asset_path, SAMPLE_RATE)
             target_len = int(float(cue.get("duration", 0.0)) * SAMPLE_RATE)
+            if cue["category"] == "ambience" and cue.get("loop"):
+                target_len = int((shot["duration"] - at) * SAMPLE_RATE)
             if cue.get("loop") and target_len > 0 and len(sfx_clip) > 0:
                 reps = int(math.ceil(target_len / len(sfx_clip)))
                 sfx_clip = np.tile(sfx_clip, reps)[:target_len]
@@ -229,7 +233,11 @@ def build_multitrack_mix(
             gain = _db_to_lin(float(cue.get("gain_db", -14.0)))
             start_idx = int(abs_t * SAMPLE_RATE)
             if 0 <= start_idx < total_samples and len(sfx_clip) > 0:
-                end_idx = min(total_samples, start_idx + len(sfx_clip))
+                end_idx = min(total_samples, int(shot_end * SAMPLE_RATE), start_idx + len(sfx_clip))
+                sfx_clip = sfx_clip[:max(0, end_idx - start_idx)]
+                fade_n = min(len(sfx_clip), int(0.025 * SAMPLE_RATE))
+                if fade_n:
+                    sfx_clip[-fade_n:] *= np.linspace(1, 0, fade_n, dtype=np.float32)
                 sfx_track[start_idx:end_idx] += sfx_clip[:end_idx - start_idx] * gain
 
             meta = assets_meta.get(cue["asset"], {})

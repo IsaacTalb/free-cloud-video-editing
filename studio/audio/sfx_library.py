@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import wave
 from pathlib import Path
 from typing import Any
@@ -358,6 +359,10 @@ def register_authorized_asset(
     """Import an explicitly authorized local audio file into the indexed library."""
     if category not in CATEGORIES:
         raise ValueError(f"Unsupported category: {category}")
+    if not re.fullmatch(r"[a-z0-9_]{1,40}", asset_id):
+        raise ValueError("Invalid asset ID")
+    if source_path.suffix.lower() not in {".wav", ".mp3", ".ogg"} or not license_name.strip() or not provenance.strip():
+        raise ValueError("Authorized WAV, MP3 or OGG with license and provenance required")
     if not source_path.is_file():
         raise FileNotFoundError(source_path)
     out_dir = sfx_dir or SFX_DIR

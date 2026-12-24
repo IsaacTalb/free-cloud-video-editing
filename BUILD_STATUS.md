@@ -1,0 +1,20 @@
+# Studio release status
+
+This follows Antigravity's commit `fbc3120`. No live Kaggle push, Gemini request, Telegram send, or Worker deploy is performed during tests.
+
+| Step | State |
+|---|---|
+| 1. Shot director/schema | Implemented. Preserves submitted narration instead of replacing matching story scripts; disallows silent truncation. |
+| 2. Three.js WebGL engine and rigs | Implemented; original articulated block characters visibly render under SwiftShader. |
+| 3. Blocky pilot and audio | Implemented; visual choreography, narration-duration-based timing, separated voice/SFX, sparse action cues, and strict opt-in Gemini verification. Offline fixtures only for audio tests. |
+| 4. Render and inspect Daniel | All ten representative 360×640 frames rendered and inspected locally. Full silent 37.6-second pilot added to browser CI. |
+| 5. Other eleven style renderers | Topic-aware 3D/2D procedural style upgrades, original props and explicit-only figures. 2D browser checks and subject-selection unit tests. All-style browser smoke in CI; these are still prototypes. |
+| 6. Private Kaggle packaging | Reproducible hashed code-only archive, compressed job/voice/plan, browser bootstrap, exact shot/voice validation and honest QA. Runtime installation opt-in. Real Kaggle execution still requires an owner-approved job. |
+| 7. Test and release | Offline Node/Python tests and real browser visual CI; see Actions for results. |
+
+## Remaining limitations
+
+- Software WebGL is considerably slower than hardware rendering; draft first, and measure actual Kaggle throughput before switching to full HD.
+- Original procedural props and deterministic subject rules are finite, not arbitrary AI-generated assets. Scientific diagrams and maps are illustrative. Word highlighting uses estimated timing, not forced alignment.
+- Real private Kaggle runtime and Telegram delivery using the new studio, and actual Gemini voice quality, need a fresh owner-approved job. Provider keys are never transferred to Kaggle.
+- Existing 2D renderer remains an explicit `legacy` opt-in, never a hidden fallback.

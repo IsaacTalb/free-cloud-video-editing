@@ -1,0 +1,82 @@
+"""Real WebGL/Canvas visual smoke + optional full silent pilot, without provider APIs."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+
+from PIL import Image, ImageStat
+from playwright.sync_api import sync_playwright
+from studio.capture import (_LocalStaticServer, WEB_DIR, launch_args, find_chromium_executable,
+                            _decode_data_url, build_contact_sheet, capture_plan_to_video)
+from studio.director import build_daniel_sleep_pc_plan, direct_job
+
+FIXTURES = {
+    "blocky": "A student buys a computer. He types on the keyboard.",
+    "mechanical": "A gear transfers motion to another gear. A piston moves up and down.",
+    "physics": "A pendulum swings. A spinning top rotates on its tip.",
+    "noir": "The detective finds a book. A door opens.",
+    "hybrid": "A robot buys a hat. A fish swims in a bowl.",
+    "map": "A river crosses a mountain range. The city sits by the coast.",
+    "parallax": "A car travels through a forest. A moon rises above the valley.",
+    "whiteboard": "A magnet attracts iron. A spinning top rotates.",
+    "paint": "A chicken wears a hat. A fish buys a car.",
+    "deadpan": "A student reads a book. A robot holds a phone.",
+    "puzzle": "A gear turns. A magnet moves toward iron.",
+    "editorial": "A school buys 20 computers. The students use 12 laptops.",
+}
+
+
+def smoke(out: Path):
+    out.mkdir(parents=True, exist_ok=True)
+    results, frames = [], []
+    with _LocalStaticServer(WEB_DIR) as url, sync_playwright() as p:
+        kwargs = {"headless": True, "args": launch_args()}
+        exe = find_chromium_executable()
+        if exe:
+            kwargs["executable_path"] = exe
+        with p.chromium.launch(**kwargs) as browser:
+            page = browser.new_page(viewport={"width": 270, "height": 480})
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url) or r.request.url.startswith("data:") else r.abort())
+            for style, prompt in FIXTURES.items():
+                page.goto(url + "/index.html", wait_until="load")
+                plan = direct_job({"style": style, "kind": "script", "prompt": prompt}, target_fps=12)
+                info = page.evaluate("p=>STUDIO.load(p,270,480)", plan)
+                t = 0.0
+                for i, shot in enumerate(plan["shots"]):
+                    img = _decode_data_url(page.evaluate('t=>{STUDIO.renderFrame(t);return STUDIO.getDataURL("image/jpeg",0.9)}', t+shot["duration"]*.55))
+                    name = f"{style}-{i+1}"
+                    path = out / f"{name}.jpg"
+                    path.write_bytes(img)
+                    with Image.open(path) as im:
+                        assert im.size == (270,480)
+                        assert max(ImageStat.Stat(im.convert("RGB")).stddev) > 8, name
+                    frames.append((name,img))
+                    t += shot["duration"]
+                assert not errors, errors
+                results.append({"style": style,"mode": info["mode"],"renderer":info["renderer"],"shots":len(plan["shots"])})
+                print(style, info["mode"], flush=True)
+    build_contact_sheet(frames,out/"style-contact-sheet.jpg",cols=4)
+    (out/"style-qa.json").write_text(json.dumps(results,indent=2)+"\n")
+
+
+def pilot(out: Path):
+    out.mkdir(parents=True,exist_ok=True)
+    plan = build_daniel_sleep_pc_plan(fps=12)
+    result = capture_plan_to_video(plan, out/"daniel-visual-pilot.mp4",out/"daniel-contact-sheet.jpg",
+                                   width=360,height=640,fps=12)
+    subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(out/"daniel-visual-pilot.mp4"),"-f","null","-"],check=True,timeout=180)
+    (out/"daniel-qa.json").write_text(json.dumps(result,indent=2)+"\n")
+    print(result, flush=True)
+
+if __name__ == "__main__":
+    cli=argparse.ArgumentParser()
+    cli.add_argument("--out",type=Path,required=True)
+    cli.add_argument("--pilot",action="store_true")
+    args=cli.parse_args()
+    smoke(args.out)
+    if args.pilot:
+        pilot(args.out)

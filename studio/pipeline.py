@@ -42,7 +42,7 @@ def _synthesize_local_tts(text: str, dest_wav: Path, network: bool = False) -> f
 
     clean = text.translate(str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "—": "-", "–": "-", "…": "..."}))
     if not clean.isascii():
-        clean = clean.encode("ascii", errors="ignore").decode("ascii").strip() or "Beat."
+        raise RuntimeError("Offline English voice cannot narrate this text. Enable a suitable voice provider.")
     txt = dest_wav.with_suffix(".txt")
     txt.write_text(clean, encoding="utf-8")
 
@@ -86,6 +86,8 @@ def render_studio_job(
 
     # 2. Direct or validate shot plan
     plan = validate_plan(shot_plan) if shot_plan is not None else direct_job(job, target_fps=fps)
+    if plan["style"] != job.get("style"):
+        raise ValueError("Shot plan style must match the approved job")
     plan["target_fps"] = fps
     shots = plan["shots"]
 
@@ -96,6 +98,11 @@ def render_studio_job(
         spoken_cursor = 0
         gemini_tracks = voice_bundle.get("tracks", []) if voice_bundle is not None else []
         global_t = 0.0
+        if voice_bundle is not None:
+            expected = [(s["id"], s["narration"]) for s in shots if s["narration"] and not s["is_silent_beat"]]
+            actual = [(t.get("shot_id"), t.get("text")) for t in gemini_tracks]
+            if expected != actual or voice_bundle.get("verified") is not True:
+                raise VoiceError("Gemini bundle must match every spoken shot exactly.")
 
         for i, shot in enumerate(shots):
             text = (shot.get("narration") or "").strip()
@@ -121,13 +128,15 @@ def render_studio_job(
             # Align shot duration to actual speech + lead pause + deliberate hold tail!
             lead = float(shot.get("lead_pause", 0.06))
             hold = float(shot.get("hold_tail", 0.22))
-            shot["duration"] = round(max(1.2, lead + speech_dur + hold), 3)
+            shot["duration"] = round(math.ceil(max(1.2, lead + speech_dur + hold) * fps) / fps, 6)
+            if shot["duration"] > 25:
+                raise RuntimeError("Narration shot exceeds 25 seconds; split the line.")
             samples = _read_wav_mono(wav_path, SAMPLE_RATE)
             shot["caption_chunks"] = estimate_word_chunks(text, global_t + lead, speech_dur, samples, SAMPLE_RATE)
             shot_wavs.append(wav_path)
             global_t += shot["duration"]
 
-        plan["total_duration"] = round(global_t, 3)
+        plan["total_duration"] = round(global_t, 6)
         if plan["total_duration"] > 90.0:
             raise RuntimeError(f"Rendered duration {plan['total_duration']}s exceeds 90s cap")
 
@@ -175,10 +184,11 @@ def render_studio_job(
         av_sync_ms = round(abs(v_dur - a_dur) * 1000.0, 1)
         bytes_size = output_mp4.stat().st_size
 
-        assert vstream["codec_name"] == "h264"
-        assert int(vstream["width"]) == width and int(vstream["height"]) == height
-        assert astream["codec_name"] == "aac"
-        assert 0 < bytes_size < 49_000_000
+        if not (vstream["codec_name"] == "h264" and int(vstream["width"]) == width
+                and int(vstream["height"]) == height and astream["codec_name"] == "aac"
+                and 0 < bytes_size < 49_000_000 and av_sync_ms <= 100
+                and cue_sheet["loudness"]["no_clipping"]):
+            raise RuntimeError("Final MP4 failed technical QA")
 
         # Persist shot plan for reproducibility & review
         (out_dir / "shot_plan.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
@@ -190,6 +200,8 @@ def render_studio_job(
             "tier": tier,
             "engine_mode": cap_stats["mode"],
             "webgl_renderer": cap_stats["webgl_renderer"],
+            "gpu_requested": use_gpu,
+            "software_webgl": (cap_stats["mode"] == "webgl2" and any(x in cap_stats["webgl_renderer"].lower() for x in ("swiftshader", "llvmpipe", "software"))),
             "duration": round(float(probe["format"]["duration"]), 3),
             "width": width,
             "height": height,
@@ -204,9 +216,10 @@ def render_studio_job(
             "voice_model": voice_meta["model"],
             "voice_name": voice_meta["voice"],
             "voice_fallback": voice_meta["fallback"],
-            "captions": "speech-timed phrase/word highlight",
+            "captions": "estimated phrase timing from speech waveform; not ASR-aligned word timestamps",
             "loudness": cue_sheet["loudness"],
-            "sfx_cue_count": len(cue_sheet["sfx_cues"]),
+            "sfx_cue_count": sum(c["asset"] != "silence" for c in cue_sheet["sfx_cues"]),
+            "intentional_silence_count": sum(c["asset"] == "silence" for c in cue_sheet["sfx_cues"]),
             "artifacts": {
                 "video": "video.mp4",
                 "contact_sheet": "contact_sheet.jpg",

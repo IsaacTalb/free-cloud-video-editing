@@ -65,13 +65,13 @@ function initRenderer(width, height) {
   if (!state.renderer) {
     state.renderer = new THREE.WebGLRenderer({
       canvas: state.glCanvas,
-      antialias: true,
+      antialias: width >= 1080,
       alpha: false,
       preserveDrawingBuffer: true,
       powerPreference: 'high-performance',
     });
     state.renderer.shadowMap.enabled = true;
-    state.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    state.renderer.shadowMap.type = width >= 1080 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     state.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     state.renderer.toneMappingExposure = 1.08;
     state.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -106,6 +106,7 @@ function buildShotScene(shot) {
 
   const style = state.plan.style;
   buildLighting(scene, shot.lighting || 'day', Boolean(shot.pc_power));
+  if (state.width < 1080) scene.traverse(o => { if (o.isLight && o.shadow) o.shadow.mapSize.set(512, 512); });
 
   const env = buildEnvironment(shot.location || 'room');
   scene.add(env);
@@ -192,7 +193,7 @@ function renderFrame(t) {
   const cp1 = shot.camera_end_pos || cp0;
   const ct0 = shot.camera_target || [0, 1.3, 0];
   const ct1 = shot.camera_end_target || ct0;
-  const camEase = shot.camera_move === 'hold' ? 0 : easeInOut(Math.min(1, progress / 0.92));
+  const camEase = ['hold','static'].includes(shot.camera_move) ? 0 : easeInOut(Math.min(1, progress / 0.92));
   state.camera.position.set(lerp(cp0[0], cp1[0], camEase), lerp(cp0[1], cp1[1], camEase), lerp(cp0[2], cp1[2], camEase));
   state.camera.lookAt(lerp(ct0[0], ct1[0], camEase), lerp(ct0[1], ct1[1], camEase), lerp(ct0[2], ct1[2], camEase));
 

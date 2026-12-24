@@ -142,18 +142,18 @@ def build_daniel_sleep_pc_plan(style: str = "blocky", fps: int = 30) -> dict[str
             "lighting": "day",
             "shot_type": "two_shot",
             "camera_move": "pan_right",
-            "camera_pos": [-0.35, 2.0, 5.8],
-            "camera_end_pos": [0.1, 1.92, 5.2],
-            "camera_target": [0.05, 1.32, -0.55],
-            "camera_end_target": [0.12, 1.32, -0.55],
-            "fov": 43,
+            "camera_pos": [-0.45, 2.0, 6.2],
+            "camera_end_pos": [-0.15, 1.92, 6.0],
+            "camera_target": [-0.18, 1.32, -0.55],
+            "camera_end_target": [-0.18, 1.32, -0.55],
+            "fov": 48,
             "transition": "cut",
             "duration": 3.8,
             "lead_pause": 0.05,
             "hold_tail": 0.2,
-            "narration": "One hour of sleep pays twenty dollars. No questions asked.",
+            "narration": "Every hour of sleep could be sold for cash.",
             "speaker": "narrator",
-            "voice_direction": "Matter-of-fact, deadpan setup, slight beat before 'No questions asked.'",
+            "voice_direction": "Matter-of-fact, brisk story setup.",
             "actors": [
                 {
                     "id": "clerk",
@@ -428,18 +428,18 @@ def build_daniel_sleep_pc_plan(style: str = "blocky", fps: int = 30) -> dict[str
             "lighting": "dawn",
             "shot_type": "two_shot",
             "camera_move": "pan_right",
-            "camera_pos": [-0.25, 2.38, 6.45],
-            "camera_end_pos": [0.1, 2.22, 5.75],
-            "camera_target": [0.05, 1.05, -0.85],
-            "camera_end_target": [0.15, 1.02, -0.85],
-            "fov": 46,
+            "camera_pos": [-0.25, 2.38, 6.8],
+            "camera_end_pos": [0.05, 2.22, 6.6],
+            "camera_target": [0.10, 1.05, -0.85],
+            "camera_end_target": [0.10, 1.02, -0.85],
+            "fov": 52,
             "transition": "cut",
             "duration": 4.2,
             "lead_pause": 0.1,
             "hold_tail": 0.45,
             "door_open": 0.9,
             "door_end_open": 0.9,
-            "narration": "His roommate was fast asleep. Wait—why did he still have his sleep?",
+            "narration": "His roommate was fast asleep. He had bought all of Daniel’s sleep.",
             "speaker": "narrator",
             "voice_direction": "Surprise realization turning puzzled and funny.",
             "actors": [
@@ -530,8 +530,8 @@ def build_daniel_sleep_pc_plan(style: str = "blocky", fps: int = 30) -> dict[str
             "lighting": "dawn",
             "shot_type": "medium",
             "camera_move": "dolly_out",
-            "camera_pos": [0.05, 2.15, 5.65],
-            "camera_end_pos": [0.1, 2.35, 6.45],
+            "camera_pos": [0.05, 2.15, 6.5],
+            "camera_end_pos": [0.1, 2.35, 6.8],
             "camera_target": [0.05, 1.05, -0.85],
             "camera_end_target": [0.05, 1.08, -0.85],
             "fov": 46,
@@ -539,7 +539,7 @@ def build_daniel_sleep_pc_plan(style: str = "blocky", fps: int = 30) -> dict[str
             "duration": 3.5,
             "lead_pause": 0.08,
             "hold_tail": 0.5,
-            "narration": "Turns out he never sold his sleep. He just bought the computer from Daniel.",
+            "narration": "And his roommate wouldn’t wake up to give it back.",
             "speaker": "narrator",
             "voice_direction": "Dry comedic closer, soft smile in the voice.",
             "actors": [
@@ -566,7 +566,7 @@ def build_daniel_sleep_pc_plan(style: str = "blocky", fps: int = 30) -> dict[str
             ],
             "props": [
                 {"id": "rm_bed", "type": "bed", "position": [1.35, 0.0, -1.0]},
-                {"id": "pc_stolen", "type": "pc_box", "position": [0.22, 0.0, -1.45], "label": "FOR LEO"},
+
             ],
             "sfx": [
                 {"category": "comedy", "asset": "deadpan_tap", "at": 2.9, "gain_db": -15, "reason": "Restrained dry closing beat"},
@@ -574,6 +574,9 @@ def build_daniel_sleep_pc_plan(style: str = "blocky", fps: int = 30) -> dict[str
         },
     ]
 
+    preferred = {"coin_exchange", "keyboard_clicks", "room_tone_quiet", "desk_thud", "door_click", "silence"}
+    for i, shot in enumerate(shots):
+        shot["sfx"] = [c for c in shot["sfx"] if c["asset"] in preferred and not (i == 5 and c["asset"] == "room_tone_quiet")]
     return validate_plan({
         "title": "Daniel Sold His Sleep for a Gaming PC",
         "style": style,
@@ -655,13 +658,13 @@ def _infer_props(text: str) -> list[dict[str, Any]]:
 
 def _infer_pose_expr(text: str, beat_idx: int, total: int) -> tuple[str, str, str]:
     low = text.lower()
-    if re.search(r"\b(sleep|asleep|nap|snore)\b", low):
+    if re.search(r"\b(asleep|nap|napping|snore|snoring|fell asleep|went to sleep|sleeping)\b", low):
         return "sleep", "asleep", "Quiet peaceful beat"
     if re.search(r"\b(exhausted|tired|burn|drag|slump|ghost)\b", low):
         return "slump", "exhausted", "Weary exhausted delivery"
     if re.search(r"\b(shock|surprise|wait|discover|twist|secret|reveal|scream)\b", low):
         return "shock", "shocked", "Sharp surprised beat"
-    if re.search(r"\b(buy|bought|type|keyboard|gaming|pc|play)\b", low):
+    if re.search(r"\b(type|typed|typing|keyboard|gaming|playing)\b", low):
         return "sit_type", "excited", "Energetic upbeat beat"
     if re.search(r"\b(walk|ran|run|chase|move|street|drag)\b", low):
         return "walk", "determined", "Active storytelling pace"
@@ -679,15 +682,15 @@ def _infer_pose_expr(text: str, beat_idx: int, total: int) -> tuple[str, str, st
 def _infer_sfx(text: str, shot_dur: float) -> list[dict[str, Any]]:
     low = text.lower()
     cues = []
-    if re.search(r"\b(keyboard|type|typing|gaming pc|computer)\b", low):
+    if re.search(r"\b(keyboard|type|typing|typed)\b", low):
         cues.append({"category": "objects", "asset": "keyboard_clicks", "at": 0.4, "gain_db": -14, "reason": "Action-matched typing clicks"})
-    elif re.search(r"\b(door|knock|open)\b", low):
+    elif re.search(r"\b(door|knock|knocked)\b", low):
         cues.append({"category": "doors", "asset": "door_click", "at": max(0.2, shot_dur * 0.45), "gain_db": -12, "reason": "Door action cue"})
     elif re.search(r"\b(money|cash|buy|bought|sell|sold|pay|coin)\b", low):
         cues.append({"category": "objects", "asset": "coin_exchange", "at": 0.5, "gain_db": -15, "reason": "Transaction sound cue"})
     elif re.search(r"\b(exhausted|tired|night|ghost|burned)\b", low):
         cues.append({"category": "ambience", "asset": "room_tone_quiet", "at": 0.0, "duration": shot_dur, "loop": True, "gain_db": -22, "reason": "Subtle quiet room tone"})
-    elif re.search(r"\b(walk|step|drag)\b", low):
+    elif re.search(r"\b(walk|walked|step|steps|dragged)\b", low):
         cues.append({"category": "footsteps", "asset": "footsteps_wood", "at": 0.25, "gain_db": -16, "reason": "Footstep action cue"})
     return cues[:2]
 
@@ -706,8 +709,10 @@ def _split_script_beats(text: str, kind: str = "script") -> list[str]:
             for i in range(0, len(words), 14):
                 beats.append(" ".join(words[i:i + 14]))
     if not beats:
-        beats = ["Story begins."]
-    return beats[:28]
+        raise ValueError("An empty script cannot be rendered.")
+    if len(beats) > 28:
+        raise ValueError("Use at most 28 short narration beats; the script will not be truncated.")
+    return beats
 
 
 def _is_daniel_sleep_story(text: str) -> bool:
@@ -721,15 +726,62 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
     prompt = str(job.get("prompt", "")).strip()
     kind = job.get("kind", "script")
 
-    if _is_daniel_sleep_story(prompt) and style == "blocky":
-        return build_daniel_sleep_pc_plan(style=style, fps=target_fps)
-
     beats = _split_script_beats(prompt, kind)
+    if _is_daniel_sleep_story(prompt) and style == "blocky" and len(beats) >= 5:
+        # Reuse the pilot's visual choreography, never its dialogue or ending.
+        # Preserve every submitted word. Story-specific staging advances monotonically.
+        from copy import deepcopy
+        template = build_daniel_sleep_pc_plan(style=style, fps=target_fps)
+        stages = template["shots"]
+        directed = []
+        stage = 0
+        used = set()
+        for i, beat in enumerate(beats):
+            low = beat.lower()
+            if re.search(r"roommate|wake up to give|wouldn.t wake", low):
+                target = 7 if stage < 7 else 9
+            elif re.search(r"buy.*sleep back|purchased all|already bought|door|desperat", low):
+                target = 6
+            elif re.search(r"exhaust|tired|days|eyes burned|hands shook", low):
+                target = 4 if stage < 4 else 5
+            elif re.search(r"bought.*computer|unbox|boot|expensive computer", low):
+                target = 3
+            elif re.search(r"sold.*(hours?|sleep|nights)|thirty days|month of", low):
+                target = 2
+            elif i == 0:
+                target = 0
+            elif re.search(r"poor|rich|hours?|wanted|student", low):
+                target = 1 if stage <= 1 else stage
+            else:
+                target = stage
+            stage = max(stage, target)
+            shot = deepcopy(stages[stage])
+            shot.update(id=f"shot_{i:02d}", narration=beat, caption=beat,
+                        duration=round(max(1.5, min(9.0, len(beat.split()) / 2.6 + 0.45)), 3),
+                        caption_chunks=[], is_silent_beat=False)
+            if stage in used:
+                shot["sfx"] = []
+            used.add(stage)
+            directed.append(shot)
+        # A brief intentional reaction after the actual final line, only for the roommate reveal.
+        if stage >= 7:
+            hold = deepcopy(stages[8])
+            hold.update(id="reaction_hold", duration=1.3, narration="", caption="", caption_chunks=[])
+            hold["sfx"][0]["duration"] = 1.3
+            directed.append(hold)
+        template["shots"] = directed
+        return validate_plan(template)
+
     characters = {
-        "daniel": DEFAULT_CAST["daniel"],
-        "roommate": DEFAULT_CAST["roommate"],
+        "lead": {**DEFAULT_CAST["daniel"], "name": "Lead"},
+        "roommate": {**DEFAULT_CAST["roommate"], "name": "Companion"},
         "clerk": DEFAULT_CAST["clerk"],
     }
+    named = re.search(r"\b(?:named|called) ([A-Z][a-z]{1,25})\b", prompt)
+    if named:
+        characters["lead"]["name"] = named.group(1)
+    if re.search(r"\b(robot|android)\b", prompt.lower()):
+        characters["lead"].update(build="robot", skin="#aeb9c8", hair_style="bald", outfit="jacket")
     if style in {"deadpan", "whiteboard", "editorial", "puzzle", "map"}:
         characters["host"] = DEFAULT_CAST["host"]
 
@@ -766,9 +818,12 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
             lighting = "night" if "night" in beat.lower() else ("neon_pc" if "gaming" in beat.lower() or "pc" in beat.lower() else ("golden" if i == 0 else "day"))
 
         if style in {"mechanical", "physics", "map"}:
+            # The selected 3D style stages its own relevant demonstration geometry.
             props = []
+        elif any(p["type"] in {"keyboard", "monitor", "gaming_pc"} for p in props) and not any(p["type"] == "desk" for p in props):
+            props.insert(0, {"id":"support_desk", "type":"desk", "position":[0,0,-1.5]})
         actors = []
-        primary_id = "host" if style in {"deadpan"} and "daniel" not in beat.lower() else "daniel"
+        primary_id = "host" if style in {"deadpan"} else "lead"
         if style not in {"mechanical", "physics", "map", "parallax"}:
             actors.append({
                 "id": primary_id,
@@ -832,6 +887,16 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
             "topic_tags": topic_tags,
             "pc_power": bool(re.search(r"\b(pc|computer|gaming|screen|monitor)\b", beat.lower())),
         })
+
+    # A restrained room-tone bed is better than unrelated effects. For outdoor
+    # or unsupported actions, keep intentional silence rather than invent foley.
+    if sfx_used == 0:
+        for shot in shots:
+            if shot["location"] in {"bedroom", "dorm", "room", "shop", "school", "classroom", "noir_office"}:
+                shot["sfx"] = [{"category":"ambience", "asset":"room_tone_quiet",
+                                "at":0.0, "duration":shot["duration"], "loop":True,
+                                "gain_db":-28, "reason":"Quiet interior room tone"}]
+                break
 
     # Keep within 90s cap by compressing softly if needed
     total = sum(s["duration"] for s in shots)

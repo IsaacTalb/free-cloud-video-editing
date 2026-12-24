@@ -37,11 +37,13 @@ class DirectorSchemaTests(unittest.TestCase):
             "id": "abcdef123456",
             "style": "blocky",
             "kind": "script",
-            "prompt": "Daniel sells his sleep to buy a gaming computer, then sees his sleeping roommate.",
+            "prompt": "In town, sleep was sold for coins. Daniel wanted a computer. He sold his nights. He bought a computer. Soon he was exhausted. His roommate had the sleep. The roommate would not wake.",
         }
         plan = direct_job(job, target_fps=30)
         self.assertEqual(plan["title"], "Daniel Sold His Sleep for a Gaming PC")
-        self.assertEqual(len(plan["shots"]), 10)
+        actual = " ".join(s["narration"] for s in plan["shots"] if not s["is_silent_beat"])
+        self.assertEqual(actual, job["prompt"])
+        self.assertTrue(plan["shots"][-1]["is_silent_beat"])
 
     def test_schema_rejects_untrusted_code_and_bad_bounds(self):
         plan = build_daniel_sleep_pc_plan()

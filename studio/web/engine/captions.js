@@ -39,7 +39,9 @@ export function drawCaptions(ctx, width, height, shot, globalTime, shotLocalTime
       // Wait cleanly for the narrator to start speaking
       return;
     } else {
-      display = chunks[chunks.length - 1].text;
+      const prior = chunks.filter(c => c.end < globalTime).pop();
+      if (!prior || globalTime > prior.end + 0.35) return;
+      display = prior.text;
     }
   } else {
     // Fallback chunking if caption_chunks haven't been attached

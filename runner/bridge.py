@@ -8,6 +8,7 @@ Security rules:
 """
 import base64
 import hashlib
+import gzip
 import io
 import json
 import os
@@ -64,35 +65,41 @@ def telegram(method, **kwargs):
 
 
 def build_studio_bundle(root=ROOT):
-    """Deterministically pack studio/, src/styles.json, and runner/gemini_voice.py into tar.gz."""
+    """Pack an explicit code-only allowlist; timestamps and ownership are reproducible."""
+    root = Path(root)
+    files = [root / "renderer.py", root / "src/styles.json", root / "runner/gemini_voice.py"]
+    files += sorted(p for p in (root / "studio").rglob("*")
+                    if p.is_file() and p.suffix in {".py", ".js", ".html", ".json"}
+                    and "__pycache__" not in p.parts)
+    files += [root / "studio/web/vendor/LICENSE"]
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
-        targets = [root / "studio", root / "src" / "styles.json", root / "runner" / "gemini_voice.py"]
-        for base in targets:
-            if not base.exists():
-                continue
-            if base.is_file():
-                info = tf.gettarinfo(str(base), arcname=str(base.relative_to(root)))
-                info.uid = info.gid = 0
-                info.uname = info.gname = ""
-                with base.open("rb") as fh:
-                    tf.addfile(info, fh)
-            else:
-                for p in sorted(base.rglob("*")):
-                    if not p.is_file() or "__pycache__" in p.parts or p.name.endswith(".pyc"):
-                        continue
-                    info = tf.gettarinfo(str(p), arcname=str(p.relative_to(root)))
-                    info.uid = info.gid = 0
-                    info.uname = info.gname = ""
-                    with p.open("rb") as fh:
-                        tf.addfile(info, fh)
-    raw = buf.getvalue()
-    return {
-        "tar_gz": raw,
-        "b64": base64.b64encode(raw).decode("ascii"),
-        "bytes": len(raw),
-        "sha256": hashlib.sha256(raw).hexdigest(),
-    }
+    with tarfile.open(fileobj=buf, mode="w") as tf:
+        for p in files:
+            if not p.is_file() or p.is_symlink():
+                raise StageFailure("Studio package file missing or not a regular file")
+            data = p.read_bytes()
+            info = tarfile.TarInfo(p.relative_to(root).as_posix())
+            info.size, info.mode, info.mtime = len(data), 0o644, 0
+            tf.addfile(info, io.BytesIO(data))
+    raw = gzip.compress(buf.getvalue(), mtime=0)
+    return {"tar_gz": raw, "b64": base64.b64encode(raw).decode("ascii"),
+            "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def rendering_options():
+    engine = os.getenv("RENDER_ENGINE") or "studio"
+    quality = os.getenv("RENDER_QUALITY") or "draft"
+    if engine not in {"studio", "legacy"} or quality not in {"draft", "final"}:
+        raise StageFailure("Invalid RENDER_ENGINE or RENDER_QUALITY repository variable")
+    if engine == "legacy" and quality == "final":
+        raise StageFailure("Final quality is supported only by the studio engine")
+    return engine, quality
+
+
+def pack_json(value):
+    return base64.b64encode(gzip.compress(
+        json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0
+    )).decode("ascii")
 
 
 def make_kernel(job, folder, owner, model_dataset="", model_path="", network=False, voice_bundle=None, shot_plan=None, engine="studio", width=None, height=None, fps=None):
@@ -109,9 +116,11 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
     safe_job = {k: job[k] for k in ("id", "style", "kind", "prompt", "profile")}
     payload = base64.b64encode(json.dumps(safe_job, ensure_ascii=False).encode("utf-8")).decode("ascii")
     voice_b64 = base64.b64encode(json.dumps(voice_bundle, ensure_ascii=False).encode("utf-8")).decode("ascii") if voice_bundle is not None else ""
-    plan_b64 = base64.b64encode(json.dumps(shot_plan, ensure_ascii=False).encode("utf-8")).decode("ascii") if shot_plan is not None else ""
 
-    draft_mode = os.environ.get("RENDER_QUALITY", "draft").lower() == "draft"
+    if engine not in {"studio", "legacy"}:
+        raise StageFailure("Invalid render engine")
+    draft_mode = (os.environ.get("RENDER_QUALITY") or "draft") == "draft"
+    install_browser = os.getenv("KAGGLE_INSTALL_BROWSER", "").lower() == "true"
     out_w = width or (720 if draft_mode else 1080)
     out_h = height or (1280 if draft_mode else 1920)
     out_fps = fps or (24 if draft_mode else 30)
@@ -131,26 +140,36 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
         bundle = build_studio_bundle(ROOT)
         code = (
             '"""Private self-contained Kaggle Three.js studio render kernel. Data-only payload."""\n'
-            "import base64, io, json, shutil, subprocess, sys, tarfile\n"
+            "import base64, gzip, hashlib, io, json, os, shutil, subprocess, sys, tarfile, tempfile\n"
             "from pathlib import Path\n"
             "WORK = Path('/kaggle/working')\n"
-            "STUDIO_ROOT = Path('/tmp/studio_pkg')\n"
-            "if STUDIO_ROOT.exists(): shutil.rmtree(STUDIO_ROOT)\n"
-            "STUDIO_ROOT.mkdir(parents=True, exist_ok=True)\n"
+            "STUDIO_ROOT = Path(tempfile.mkdtemp(prefix='studio_pkg_'))\n"
             f"BUNDLE_B64 = {repr(bundle['b64'])}\n"
-            "with tarfile.open(fileobj=io.BytesIO(base64.b64decode(BUNDLE_B64)), mode='r:gz') as tf:\n"
+            "raw = base64.b64decode(BUNDLE_B64)\n"
+            f"assert hashlib.sha256(raw).hexdigest() == {bundle['sha256']!r}\n"
+            "with tarfile.open(fileobj=io.BytesIO(raw), mode='r:gz') as tf:\n"
             "    tf.extractall(STUDIO_ROOT, filter='data')\n"
             "sys.path.insert(0, str(STUDIO_ROOT))\n"
             "if not (STUDIO_ROOT / 'runner' / '__init__.py').exists():\n"
             "    (STUDIO_ROOT / 'runner' / '__init__.py').write_text('')\n"
-            "if not (STUDIO_ROOT / 'renderer.py').exists():\n"
-            "    (STUDIO_ROOT / 'renderer.py').write_text('def split_beats(t,k): return [t]\\n')\n"
-            f"JOB = json.loads(base64.b64decode({repr(payload)}))\n"
-            f"VOICE = json.loads(base64.b64decode({repr(voice_b64)})) if {repr(bool(voice_b64))} else None\n"
-            f"PLAN = json.loads(base64.b64decode({repr(plan_b64)})) if {repr(bool(plan_b64))} else None\n"
+
+            "from studio.bootstrap import ensure_runtime\n"
+            "try:\n"
+            f"    ensure_runtime(allow_install={install_browser!r}, network_voice={network!r})\n"
+            "except Exception:\n"
+            "    (WORK / 'runtime_error.json').write_text(json.dumps({'error':'Studio browser/dependency unavailable. Set KAGGLE_INSTALL_BROWSER=true or provide an installed Chromium + Playwright runtime.'}))\n"
+            "    raise RuntimeError('Studio browser/dependency unavailable; check runtime setup.') from None\n"
+            "def unpack(value): return json.loads(gzip.decompress(base64.b64decode(value)))\n"
+            f"JOB = unpack({pack_json(safe_job)!r})\n"
+            f"VOICE = unpack({pack_json(voice_bundle)!r})\n"
+            f"PLAN = unpack({pack_json(shot_plan)!r})\n"
+            f"if JOB['kind'] == 'idea':\n"
+            "    from renderer import generate_idea\n"
+            f"    JOB = {{**JOB, 'kind': 'script', 'prompt': generate_idea(JOB, {model_path!r})}}\n"
             "from studio.pipeline import render_studio_job\n"
             f"report = render_studio_job(JOB, WORK, shot_plan=PLAN, width={out_w}, height={out_h}, fps={out_fps}, "
-            f"voice_bundle=VOICE, network={repr(network)}, use_gpu={repr(use_gpu)}, save_keyframes=False)\n"
+            f"voice_bundle=VOICE, network={network!r}, use_gpu={use_gpu!r}, save_keyframes=False, "
+            f"env={{'ENABLE_GEMINI_TTS': {str(voice_bundle is not None).lower()!r}}})\n"
             "print('RENDER_OK', report['profile'], report['tier'], report['duration'], report['bytes'])\n"
         )
 
@@ -165,7 +184,7 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
         "kernel_type": "script",
         "is_private": True,
         "enable_gpu": bool(use_gpu),
-        "enable_internet": bool(network),
+        "enable_internet": bool(network or (engine == "studio" and install_browser)),
         "dataset_sources": [model_dataset] if model_dataset else [],
         "competition_sources": [],
         "kernel_sources": [],
@@ -220,13 +239,16 @@ def kaggle_render(job, folder, out):
     from studio.director import direct_job
     from runner.gemini_voice import prepare_tracks, VoiceError
 
-    shot_plan = direct_job(job) if job["kind"] != "idea" else None
+    engine, quality = rendering_options()
+    try:
+        shot_plan = direct_job(job, target_fps=24 if quality == "draft" else 30) if engine == "studio" and job["kind"] != "idea" else None
+    except ValueError:
+        raise StageFailure("Script cannot fit the safe shot plan. Shorten it or split it into scenes.") from None
     try:
         voice_bundle = prepare_tracks(job, shot_plan=shot_plan)
     except VoiceError as exc:
         raise StageFailure(str(exc)) from None
     network = voice_bundle is None and os.getenv("ENABLE_NETWORK_TTS", "false") == "true"
-    engine = os.getenv("RENDER_ENGINE", "studio")
     kernel = make_kernel(
         job,
         folder,
@@ -261,7 +283,23 @@ def kaggle_render(job, folder, out):
         force=False,
         quiet=True,
     )
-    return verify(out, job["id"])
+    video, report = verify(out, job["id"])
+    if report.get("profile") != job["style"]:
+        raise StageFailure("Returned video style differs from the approved style")
+    if engine == "studio":
+        expected_res = (720, 1280, 24) if quality == "draft" else (1080, 1920, 30)
+        if tuple(report.get(k) for k in ("width","height","fps")) != expected_res:
+            raise StageFailure("Returned video quality differs from the configured quality")
+        expected = "gemini-tts" if voice_bundle is not None else ("edge-tts" if network else "offline-local")
+        if report.get("voice_engine") != expected or report.get("voice_fallback") is not False:
+            raise StageFailure("Returned voice engine did not match the approved configuration")
+        if voice_bundle is not None and (report.get("voice_model"), report.get("voice_name")) != (voice_bundle["model"], voice_bundle["voice"]):
+            raise StageFailure("Returned Gemini model or voice did not match")
+        if report.get("console_errors") or report.get("av_sync_delta_ms", 999) > 100:
+            raise StageFailure("Studio render failed technical QA")
+    elif voice_bundle is not None and report.get("voice") != "Gemini " + voice_bundle["voice"]:
+        raise StageFailure("Returned preview voice did not match Gemini configuration")
+    return video, report
 
 
 def process(job_id):
@@ -301,6 +339,8 @@ def process(job_id):
                     data={"chat_id": owner, "caption": caption[:1024], "supports_streaming": "true"},
                     files={"video": ("video.mp4", f, "video/mp4")},
                 )
+            state = "delivered"
+            detail = f"Delivered {tier} ({voice_label})."
             sheet = out / "contact_sheet.jpg"
             if sheet.is_file():
                 with sheet.open("rb") as sf:
@@ -312,7 +352,7 @@ def process(job_id):
             state = "delivered"
             detail = f"Delivered {tier} ({voice_label})."
     except StageFailure as e:
-        if state != "needs_review":
+        if state not in {"needs_review", "delivered"}:
             detail = str(e)
     except Exception:
         pass

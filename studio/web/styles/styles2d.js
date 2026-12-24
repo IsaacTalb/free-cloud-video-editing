@@ -1,240 +1,138 @@
-/**
- * Distinct procedural animated 2D render pipelines for the 5 illustrated/editorial skills:
- *   whiteboard, paint, deadpan, puzzle, editorial.
- * Every style uses its own layout grammar, texture treatment, and animation language —
- * never a flat palette swap or generic icon card.
- */
+/** Five narrative-aware original canvas treatments. All quantities/labels come from the shot. */
+import { shotSubjects, shotAction, clearWords, explicitNumbers, textFit, drawSubject } from './subjects.js';
 
-function wobbleLine(ctx, x1, y1, x2, y2, seed, amp = 2.0, progress = 1.0) {
-  const p = Math.max(0, Math.min(1, progress));
-  if (p <= 0) return;
-  const ex = x1 + (x2 - x1) * p;
-  const ey = y1 + (y2 - y1) * p;
-  const steps = Math.max(4, Math.floor(Math.hypot(ex - x1, ey - y1) / 20));
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  for (let i = 1; i <= steps; i++) {
-    const f = i / steps;
-    const wx = x1 + (ex - x1) * f + Math.sin(f * 13 + seed) * amp;
-    const wy = y1 + (ey - y1) * f + Math.cos(f * 17 + seed) * amp;
-    ctx.lineTo(wx, wy);
+function round(ctx,x,y,w,h,r,fill,stroke=null,line=2){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.stroke();}
+}
+function stroke(ctx,pts,color,width=2){
+  ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+}
+function arrow(ctx,x,y,w,dir,color,p){
+  const len=w*Math.max(.1,p);ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+  stroke(ctx,[[-len/2,0],[len/2,0]],color,Math.max(3,w*.09));
+  stroke(ctx,[[len/2-w*.18,-w*.13],[len/2,0],[len/2-w*.18,w*.13]],color,Math.max(3,w*.08));ctx.restore();
+}
+function note(ctx,t,x,y,w,h,fill,ink,size){
+  round(ctx,x,y,w,h,8,fill);textFit(ctx,t,x+w/2,y+h/2,w*.88,size,3,ink);
+}
+function dotPaper(ctx,w,h,color){
+  ctx.fillStyle=color;
+  for(let x=w*.05;x<w*.98;x+=w*.055)for(let y=h*.06;y<h*.68;y+=w*.055){ctx.globalAlpha=.18;ctx.fillRect(x,y,1.5,1.5);}
+  ctx.globalAlpha=1;
+}
+function stageSubjects(ctx,w,h,subjects,action,style,p,t){
+  const colors={
+    whiteboard:['#255fe1','#243341'], paint:['#e34d48','#181c22'],
+    deadpan:['#b59c55','#263036'], puzzle:['#ffc246','#c7d9ec'],
+    editorial:['#e9cb25','#263039'],
+  }[style];
+  const [accent,ink]=colors,items=subjects.slice(0,2),n=items.length;
+  if(!n)return false;
+  const center=style==='deadpan'?.335:(style==='editorial'?.4:.395);
+  const size=w*(n===1?.63:.38);
+  for(let i=0;i<n;i++){
+    let x=w*(n===1?.5:(i===0?.29:.71)),y=h*center;
+    const motion=Math.sin(t*4.0+i)*.019*h;
+    if(action==='motion')x+=(i===0?-1:1)*w*.035*Math.sin(t*3);
+    if(action==='impact')y+=Math.abs(motion)*2;
+    if(action==='reveal')y-=h*.035*(1-p);
+    if(style==='paint')y+=motion*.45;
+    // Hand-drawn stage stays uncluttered; focal objects replace the repetitive generic presenter.
+    ctx.save();
+    if(style==='whiteboard'){const a=Math.max(.10,Math.min(1,p*1.9-i*.18));ctx.globalAlpha=a;}
+    drawSubject(ctx,items[i].key,x,y,size,accent,ink,t+i*.23,style==='whiteboard');
+    ctx.restore();
+    if(style!=='paint'){
+      const labelY=(center+.15)*h;
+      textFit(ctx,items[i].label,x,labelY,w*(n===1?.62:.35),w*.044,1,style==='puzzle'?'#eaf5ff':'#30383a');
+    }
   }
-  ctx.stroke();
+  if(n===2&&style!=='deadpan'){
+    if(action==='exchange'||action==='motion'||action==='reveal')arrow(ctx,w*.5,h*center,w*.09,1,accent,p);
+    if(action==='question')textFit(ctx,'?',w*.5,h*center,w*.12,w*.085,1,accent);
+  }
+  return true;
 }
 
-export function render2DStyleFrame(ctx, w, h, style, shot, idx, total, localT, globalT, progress) {
-  const ease = progress * progress * (3 - 2 * progress);
+export function render2DStyleFrame(ctx,w,h,style,shot,idx,total,localT,globalT,progress) {
+  const p=Math.max(0,Math.min(1,progress)),ease=p*p*(3-2*p);
+  const subjects=shotSubjects(shot),action=shotAction(shot);
+  ctx.textBaseline='middle';
 
-  if (style === 'whiteboard') {
-    // Progressive ink strokes on warm textured paper with blue & orange visual proof
-    ctx.fillStyle = '#f5f2e8';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(180,174,158,0.28)';
-    ctx.lineWidth = 2;
-    for (let y = h * 0.14; y < h * 0.68; y += h * 0.045) {
-      ctx.beginPath(); ctx.moveTo(w * 0.07, y); ctx.lineTo(w * 0.93, y); ctx.stroke();
+  if(style==='whiteboard'){
+    ctx.fillStyle='#faf7ed';ctx.fillRect(0,0,w,h);dotPaper(ctx,w,h,'#a89e8c');
+    stroke(ctx,[[w*.08,h*.10],[w*.08,h*.66]],'#dc9b8f',2);
+    const noteLabel=action==='question'?'QUESTION':'ILLUSTRATION';
+    textFit(ctx,noteLabel,w*.51,h*.145,w*.75,w*.038,1,'#536370');
+    round(ctx,w*.12,h*.20,w*.81,h*.39,9,'#fffdf3','#d9d4c6');
+    if(!stageSubjects(ctx,w,h,subjects,action,style,ease,globalT))
+      textFit(ctx,clearWords(shot),w*.52,h*.40,w*.70,w*.061,4,'#243341');
+    ctx.globalAlpha=Math.min(1,p*2);stroke(ctx,[[w*.18,h*.62],[w*(.18+.66*ease),h*.62]],'#255fe1',w*.009);
+    ctx.globalAlpha=1;return;
+  }
+
+  if(style==='paint'){
+    ctx.fillStyle='#fffaf1';ctx.fillRect(0,0,w,h);
+    const horizon=h*.57;ctx.fillStyle='#f4e7d5';ctx.fillRect(0,horizon,w,h*.12);
+    stroke(ctx,[[w*.04,horizon],[w*.31,horizon+3],[w*.57,horizon-2],[w*.94,horizon+2]],'#22272e',w*.007);
+    for(let i=0;i<5;i++){
+      const shift=w*.015*Math.sin(idx+i);
+      stroke(ctx,[[w*(.1+i*.17)+shift,horizon+8],[w*(.15+i*.17)+shift,horizon+35]],'#e0c8a8',2);
     }
-    ctx.strokeStyle = '#d48d7e';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(w * 0.09, h * 0.10); ctx.lineTo(w * 0.09, h * 0.68); ctx.stroke();
-
-    // Progressive animated stick-diagram proof drawing
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#255fe1';
-    ctx.lineWidth = Math.max(5, w * 0.011);
-    const drawP = Math.min(1, progress * 1.65);
-    wobbleLine(ctx, w * 0.18, h * 0.56, w * 0.82, h * 0.56, 1, 2, drawP);
-    wobbleLine(ctx, w * 0.18, h * 0.56, w * 0.18, h * 0.24, 2, 2, drawP);
-
-    // Animated curve
-    ctx.strokeStyle = '#e56f2a';
-    ctx.lineWidth = Math.max(6, w * 0.013);
-    ctx.beginPath();
-    const steps = 40;
-    const maxS = Math.floor(steps * Math.min(1, Math.max(0, (progress - 0.12) * 1.5)));
-    for (let i = 0; i <= maxS; i++) {
-      const f = i / steps;
-      const x = w * (0.2 + f * 0.6);
-      const y = h * (0.52 - Math.pow(f, 1.35) * 0.24 + Math.sin(f * 6 + idx) * 0.015);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    if(!stageSubjects(ctx,w,h,subjects,action,style,ease,globalT)){
+      note(ctx,clearWords(shot),w*.11,h*.25,w*.78,h*.27,'#fffdf7','#22272e',w*.062);
     }
-    ctx.stroke();
-
-    // Expressive ink stick presenter reacting to the beat
-    drawInkPresenter(ctx, w * 0.30, h * 0.44, w * 0.11, globalT, '#1d2430', '#255fe1');
+    // Brief visual punctuation, without fabricated props or persistent UI chrome.
+    if(['impact','reveal','question'].includes(action)){
+      const symbol=action==='question'?'?':'!';
+      ctx.save();ctx.translate(w*.81,h*.225);ctx.rotate(-.13);
+      textFit(ctx,symbol,0,0,w*.14,w*.11,1,'#e34d48');ctx.restore();
+    }
     return;
   }
 
-  if (style === 'paint') {
-    // Bold hand-drawn wobble comedy canvas with exaggerated expressive cartoon character
-    ctx.fillStyle = '#fcfaf4';
-    ctx.fillRect(0, 0, w, h);
-    // Floor horizon line
-    ctx.strokeStyle = '#1e222b';
-    ctx.lineWidth = Math.max(5, w * 0.010);
-    wobbleLine(ctx, w * 0.06, h * 0.57, w * 0.94, h * 0.57, idx + Math.floor(globalT * 6), 3.0, 1.0);
-
-    // Exaggerated cartoon speaker bouncing on beat
-    const cx = w * 0.5;
-    const cy = h * 0.41 + Math.abs(Math.sin(globalT * 5.2)) * -h * 0.018;
-    const r = w * 0.19;
-    ctx.strokeStyle = '#181c22';
-    ctx.lineWidth = Math.max(6, w * 0.013);
-    ctx.fillStyle = '#f8d2b2';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy - r * 0.55, r * 0.62, r * 0.58, Math.sin(globalT * 4) * 0.05, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Expressive huge cartoon eyes
-    for (const sx of [-0.22, 0.22]) {
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(cx + r * sx, cy - r * 0.62, r * 0.17, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#181c22';
-      ctx.beginPath();
-      ctx.arc(cx + r * sx + Math.sin(globalT * 2) * 5, cy - r * 0.62, r * 0.07, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Deadpan or open shock mouth
-    const shock = (shot.beat === 'twist' || shot.beat === 'payoff' || idx % 2 === 1);
-    ctx.beginPath();
-    if (shock) {
-      ctx.fillStyle = '#e34d48';
-      ctx.ellipse(cx, cy - r * 0.28, r * 0.18, r * 0.13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else {
-      ctx.moveTo(cx - r * 0.22, cy - r * 0.28);
-      ctx.lineTo(cx + r * 0.22, cy - r * 0.26);
-      ctx.stroke();
-    }
-    // Arms waving
-    wobbleLine(ctx, cx - r * 0.2, cy + r * 0.18, cx - r * 0.9, cy - r * (0.1 + Math.sin(globalT * 7) * 0.25), 5, 2.5);
-    wobbleLine(ctx, cx + r * 0.2, cy + r * 0.18, cx + r * 0.9, cy - r * (0.2 - Math.sin(globalT * 7) * 0.25), 6, 2.5);
-    // Torso & legs
-    wobbleLine(ctx, cx, cy + r * 0.04, cx, cy + r * 0.85, 7, 2.0);
-    wobbleLine(ctx, cx, cy + r * 0.85, cx - r * 0.35, cy + r * 1.4, 8, 2.0);
-    wobbleLine(ctx, cx, cy + r * 0.85, cx + r * 0.35, cy + r * 1.4, 9, 2.0);
+  if(style==='deadpan'){
+    ctx.fillStyle='#e7e6de';ctx.fillRect(0,0,w,h);
+    round(ctx,w*.055,h*.145,w*.89,h*.485,8,'#30393e','#ae9f6e',w*.008);
+    const xs=subjects.length>1?[.115,.525]:[.115];
+    for(const x of xs)round(ctx,w*x,h*.196,w*(xs.length>1?.36:.77),h*.323,5,'#f5f1e5','#b59c55',2);
+    if(!stageSubjects(ctx,w,h,subjects,action,style,ease,globalT))
+      textFit(ctx,clearWords(shot),w*.5,h*.365,w*.65,w*.062,4,'#30393e');
+    // Neutral presenter reacts below the material instead of inventing A/B comparisons.
+    drawSubject(ctx,'person',w*.5,h*.575,w*.19,'#b59c55','#253035',globalT);
     return;
   }
 
-  if (style === 'deadpan') {
-    // Classroom essay layout: matte grey-cream board with two side-by-side option cards
-    ctx.fillStyle = '#e7e6de';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#30393e';
-    ctx.fillRect(w * 0.08, h * 0.16, w * 0.84, h * 0.38);
-    ctx.strokeStyle = '#b59c55';
-    ctx.lineWidth = Math.max(6, w * 0.01);
-    ctx.strokeRect(w * 0.08, h * 0.16, w * 0.84, h * 0.38);
-
-    // Split option comparison animation
-    ctx.fillStyle = '#f1efe7';
-    ctx.fillRect(w * 0.13, h * 0.21, w * 0.34, h * 0.28 * Math.min(1, progress * 2));
-    ctx.fillStyle = '#b59c55';
-    ctx.fillRect(w * 0.53, h * 0.21, w * 0.34, h * 0.28 * Math.min(1, Math.max(0, (progress - 0.18) * 2)));
-
-    ctx.fillStyle = '#2b3538';
-    ctx.font = `900 ${Math.round(w * 0.055)}px Inter, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText('A', w * 0.30, h * 0.36);
-    ctx.fillStyle = '#1f2326';
-    ctx.fillText('B', w * 0.70, h * 0.36);
-
-    // Host silhouette below board
-    drawInkPresenter(ctx, w * 0.5, h * 0.62, w * 0.09, globalT, '#2b3538', '#b59c55');
+  if(style==='puzzle'){
+    ctx.fillStyle='#0e1d3d';ctx.fillRect(0,0,w,h);
+    const step=w*.06;ctx.strokeStyle='rgba(130,195,255,0.15)';ctx.lineWidth=1.2;
+    for(let x=0;x<w;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h*.68);ctx.stroke();}
+    for(let y=0;y<h*.68;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    textFit(ctx,action==='question'?'QUESTION':'GIVEN IN THE SCRIPT',w*.5,h*.145,w*.84,w*.039,1,'#b5d8fa');
+    if(subjects.length>1){
+      round(ctx,w*.08,h*.21,w*.41,h*.38,7,'#192d4b','#6ba8e5',3);
+      round(ctx,w*.51,h*.21,w*.41,h*.38,7,'#192d4b','#ffc246',3);
+    }else round(ctx,w*.08,h*.21,w*.84,h*.38,7,'#192d4b','#6ba8e5',3);
+    if(!stageSubjects(ctx,w,h,subjects,action,style,ease,globalT))
+      textFit(ctx,clearWords(shot),w*.5,h*.40,w*.70,w*.063,4,'#eaf5ff');
+    textFit(ctx,'SCHEMATIC  /  NOT A PROOF',w*.5,h*.638,w*.85,w*.027,1,'#9bb6d5');
     return;
   }
 
-  if (style === 'puzzle') {
-    // Navy blueprint logic lab: intuitive trap vs animated proof
-    ctx.fillStyle = '#0e1d3d';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(130,195,255,0.14)';
-    ctx.lineWidth = 1.5;
-    const step = w * 0.06;
-    for (let x = 0; x < w; x += step) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-    }
-    for (let y = 0; y < h; y += step) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-    }
-
-    // Two crisp framed test chambers
-    const boxY = h * 0.19;
-    const boxH = h * 0.42;
-    ctx.strokeStyle = '#6ba8e5';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(w * 0.08, boxY, w * 0.39, boxH);
-    ctx.strokeStyle = '#ffc246';
-    ctx.strokeRect(w * 0.53, boxY, w * 0.39, boxH);
-
-    // Left: trap oscillating wrong
-    const trapY = boxY + boxH * (0.35 + Math.sin(globalT * 3.5) * 0.22);
-    ctx.fillStyle = '#e35e54';
-    ctx.beginPath(); ctx.arc(w * 0.275, trapY, w * 0.055, 0, Math.PI * 2); ctx.fill();
-
-    // Right: proof converging cleanly
-    const proofY = boxY + boxH * (0.72 - ease * 0.38);
-    ctx.fillStyle = '#4be3a8';
-    ctx.beginPath(); ctx.arc(w * 0.725, proofY, w * 0.055, 0, Math.PI * 2); ctx.fill();
-
-    ctx.fillStyle = '#eaf5ff';
-    ctx.font = `bold ${Math.round(w * 0.036)}px Inter, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText('TRAP', w * 0.275, boxY + h * 0.045);
-    ctx.fillStyle = '#ffc246';
-    ctx.fillText('PROOF', w * 0.725, boxY + h * 0.045);
-    return;
+  // Documentary collage. Absolute numbers are copied verbatim; no invented comparison bars.
+  ctx.fillStyle='#eee7d7';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<7;i++)round(ctx,w*.06,h*(.17+i*.06),w*(.18+i%3*.11),h*.012,2,'#d9cfbe');
+  ctx.save();ctx.translate(w*.5,h*.39);ctx.rotate(-.018);ctx.shadowColor='rgba(40,30,15,.15)';ctx.shadowBlur=18;ctx.shadowOffsetY=7;
+  round(ctx,-w*.39,-h*.23,w*.78,h*.47,3,'#fffdf5');ctx.restore();
+  ctx.fillStyle='#ecd241';ctx.fillRect(w*.14,h*.20,w*.72*Math.min(1,p*2),h*.026);
+  const numbers=explicitNumbers(shot);
+  if(numbers.length){
+    textFit(ctx,numbers[0],w*.50,h*.34,w*.68,w*.15,1,'#27313a');
+    textFit(ctx,clearWords(shot,11),w*.5,h*.48,w*.66,w*.051,3,'#27313a');
+    textFit(ctx,'AS STATED IN SCRIPT',w*.5,h*.59,w*.72,w*.027,1,'#72664d');
+  }else if(!stageSubjects(ctx,w,h,subjects,action,style,ease,globalT)){
+    textFit(ctx,clearWords(shot),w*.5,h*.40,w*.68,w*.062,4,'#27313a');
   }
-
-  // 'editorial': paper collage, yellow highlights, verified animated bar chart
-  ctx.fillStyle = '#ede6d4';
-  ctx.fillRect(0, 0, w, h);
-  // Layered collage paper card
-  ctx.save();
-  ctx.translate(w * 0.5, h * 0.41);
-  ctx.rotate(-0.025 + Math.sin(idx) * 0.015);
-  ctx.fillStyle = '#f9f6ee';
-  ctx.shadowColor = 'rgba(0,0,0,0.18)';
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 12;
-  ctx.fillRect(-w * 0.39, -h * 0.24, w * 0.78, h * 0.48);
-  ctx.restore();
-
-  // Animated yellow highlighter sweep bar
-  ctx.fillStyle = '#e9cb25';
-  ctx.fillRect(w * 0.14, h * 0.21, w * 0.72 * Math.min(1, progress * 1.9), h * 0.048);
-
-  // Match-cut data comparison bars
-  const vals = [0.36, 0.78, 0.54, 0.92];
-  for (let i = 0; i < vals.length; i++) {
-    const bx = w * (0.19 + i * 0.17);
-    const bh = h * 0.24 * vals[i] * ease;
-    ctx.fillStyle = i === 3 ? '#d94d3b' : '#262d38';
-    ctx.fillRect(bx, h * 0.57 - bh, w * 0.11, bh);
-  }
-  ctx.strokeStyle = '#262d38';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(w * 0.16, h * 0.57); ctx.lineTo(w * 0.84, h * 0.57); ctx.stroke();
-}
-
-function drawInkPresenter(ctx, x, y, r, t, ink, accent) {
-  ctx.save();
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = Math.max(4, r * 0.12);
-  ctx.lineCap = 'round';
-  ctx.fillStyle = '#f8f5ec';
-  ctx.beginPath(); ctx.arc(x, y - r * 0.8, r * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x, y - r * 0.35); ctx.lineTo(x, y + r * 0.65); ctx.stroke();
-  ctx.strokeStyle = accent;
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + r * 0.72, y - r * (0.25 + Math.sin(t * 4) * 0.18)); ctx.stroke();
-  ctx.strokeStyle = ink;
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - r * 0.55, y + r * 0.28); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x, y + r * 0.65); ctx.lineTo(x - r * 0.35, y + r * 1.25); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x, y + r * 0.65); ctx.lineTo(x + r * 0.35, y + r * 1.25); ctx.stroke();
-  ctx.restore();
 }

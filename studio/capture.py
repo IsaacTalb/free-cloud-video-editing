@@ -53,6 +53,8 @@ class _LocalStaticServer:
 
 
 def find_chromium_executable() -> str | None:
+    if os.environ.get("STUDIO_PLAYWRIGHT_BROWSER") == "true":
+        return None
     for candidate in (
         os.environ.get("CHROME_PATH", ""),
         "/usr/bin/google-chrome",
@@ -206,6 +208,8 @@ def capture_plan_to_video(
         finally:
             browser.close()
 
+    if console_errors:
+        raise RuntimeError("Browser reported a page error; output rejected")
     elapsed = time.monotonic() - t_start
     if contact_sheet_path is not None and keyframe_records:
         build_contact_sheet(keyframe_records, contact_sheet_path)

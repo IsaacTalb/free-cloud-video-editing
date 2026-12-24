@@ -318,7 +318,7 @@ export function createProp(spec) {
         g.add(pole);
       }
       const face = new THREE.MeshStandardMaterial({
-        map: signTexture(label || 'SLEEP EXCHANGE', '#1c2b45', '#fff6dc', color || '#f4b942', '$20 / HOUR'),
+        map: signTexture(label || 'SLEEP EXCHANGE', '#1c2b45', '#fff6dc', color || '#f4b942', ''),
         roughness: 0.42,
       });
       const board = shadow(new THREE.Mesh(new THREE.BoxGeometry(2.65, 1.0, 0.14), face));
@@ -362,6 +362,7 @@ export function createProp(spec) {
       break;
     }
 
+    case 'clock':
     case 'alarm_clock': {
       const body = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.10), new THREE.MeshStandardMaterial({ color: '#1b1f28', roughness: 0.4 })));
       body.position.y = 0.06;
@@ -439,6 +440,7 @@ export function createProp(spec) {
       break;
     }
 
+    case 'planet':
     case 'globe': {
       const sphere = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 24), new THREE.MeshStandardMaterial({ color: '#3b82c4', roughness: 0.55 })));
       g.add(sphere);
@@ -513,6 +515,57 @@ export function createProp(spec) {
       crown.position.y = 0.15;
       g.add(brim, crown);
       break;
+    }
+
+
+    // Topic-specific original props; keep all geometry grounded and bounded.
+    case 'phone': {
+      const frame = shadow(new THREE.Mesh(new THREE.BoxGeometry(.36,.70,.045),new THREE.MeshStandardMaterial({color:'#27313b',roughness:.4,metalness:.35})));
+      frame.position.y=.35;g.add(frame);
+      const screen=new THREE.Mesh(new THREE.PlaneGeometry(.30,.60),new THREE.MeshStandardMaterial({color:'#58b7de',emissive:'#245f94',emissiveIntensity:.25,roughness:.2}));
+      screen.position.set(0,.36,.024);g.add(screen);break;
+    }
+    case 'battery': {
+      const body=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.62,24),new THREE.MeshStandardMaterial({color:'#7ebc92',metalness:.25,roughness:.45})));
+      body.position.y=.31;g.add(body);
+      const top=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.075,16),new THREE.MeshStandardMaterial({color:'#d8b951',metalness:.55,roughness:.32})));
+      top.position.y=.655;g.add(top);
+      const base=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.08,20),new THREE.MeshStandardMaterial({color:'#2d3d47',roughness:.5})));
+      base.position.y=.04;g.add(base);break;
+    }
+    case 'fish':
+    case 'chicken': {
+      const fish=type==='fish',cream=new THREE.MeshStandardMaterial({color:fish?'#efae55':'#f4dfb6',roughness:.78}),accent=new THREE.MeshStandardMaterial({color:fish?'#d58040':'#e4a04e',roughness:.65}),black=new THREE.MeshStandardMaterial({color:'#20262e',roughness:.6});
+      const body=shadow(new THREE.Mesh(new THREE.SphereGeometry(.30,24,18),cream));
+      body.scale.set(fish?1.42:1.16,fish?.66:.9,fish?.60:.84);body.position.set(fish?0:-.06,fish?.28:.42,0);g.add(body);
+      const head=shadow(new THREE.Mesh(new THREE.SphereGeometry(fish?.13:.20,20,16),cream));
+      head.position.set(fish?.24:.20,fish?.29:.72,0);g.add(head);
+      for(const sign of [-1,1]){
+        const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,10,8),black);eye.position.set(fish?.28:.245,fish?.31:.76,sign*(fish?.13:.169));g.add(eye);
+      }
+      if(fish){
+        const tail=shadow(new THREE.Mesh(new THREE.ConeGeometry(.19,.30,3),accent));tail.rotation.z=Math.PI/2;tail.position.set(-.47,.28,0);tail.scale.z=.30;g.add(tail);
+        const fin=shadow(new THREE.Mesh(new THREE.ConeGeometry(.12,.18,3),accent));fin.position.set(-.02,.49,0);fin.scale.z=.3;g.add(fin);
+        g.userData.animators.push(t=>{tail.rotation.y=Math.sin(t*5)*.35;});
+      }else{
+        const beak=shadow(new THREE.Mesh(new THREE.ConeGeometry(.068,.16,12),accent));beak.position.set(.39,.71,0);beak.rotation.z=-Math.PI/2;g.add(beak);
+        const comb=shadow(new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshStandardMaterial({color:'#ce574a',roughness:.7})));comb.position.set(.20,.93,0);comb.scale.set(.7,1,.6);g.add(comb);
+        for(const side of [-1,1]){
+          const leg=shadow(new THREE.Mesh(new THREE.CylinderGeometry(.027,.034,.22,10),accent));leg.position.set(-.03,.12,side*.11);g.add(leg);
+        }
+      }break;
+    }
+    case 'box': {
+      const cube=shadow(new THREE.Mesh(new THREE.BoxGeometry(.52,.48,.50),new THREE.MeshStandardMaterial({color:'#cfa979',roughness:.86})));
+      cube.position.y=.24;g.add(cube);const tape=shadow(new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.505),new THREE.MeshStandardMaterial({color:'#f1dfb1',roughness:.8})));
+      tape.position.y=.487;g.add(tape);break;
+    }
+    case 'food': {
+      const bread=new THREE.MeshStandardMaterial({color:'#eab05e',roughness:.86}),patty=new THREE.MeshStandardMaterial({color:'#70452c',roughness:.9});
+      for(const [r,hh,yy,col] of [[.30,.12,.06,bread],[.29,.09,.165,patty],[.30,.06,.24,new THREE.MeshStandardMaterial({color:'#75a95f',roughness:.8})]]){
+        const m=shadow(new THREE.Mesh(new THREE.CylinderGeometry(r,r,hh,24),col));m.position.y=yy;g.add(m);
+      }
+      const bun=shadow(new THREE.Mesh(new THREE.SphereGeometry(.30,24,18,0,Math.PI*2,0,Math.PI/2),bread));bun.scale.y=.54;bun.position.y=.27;g.add(bun);break;
     }
 
     default: {

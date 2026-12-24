@@ -177,18 +177,7 @@
           "color": "#8a99ad"
         }
       ],
-      "sfx": [
-        {
-          "category": "reveals",
-          "asset": "ui_tick",
-          "at": 0.15,
-          "gain_db": -16.0,
-          "duration": 0.0,
-          "loop": false,
-          "duck_under_speech": true,
-          "reason": "Subtle opening cue on the exchange sign"
-        }
-      ],
+      "sfx": [],
       "topic_tags": [],
       "door_open": 0.0,
       "door_end_open": 0.0,
@@ -205,35 +194,35 @@
       "shot_type": "two_shot",
       "camera_move": "pan_right",
       "camera_pos": [
-        -0.35,
+        -0.45,
         2.0,
-        5.8
+        6.2
       ],
       "camera_end_pos": [
-        0.1,
+        -0.15,
         1.92,
-        5.2
+        6.0
       ],
       "camera_target": [
-        0.05,
+        -0.18,
         1.32,
         -0.55
       ],
       "camera_end_target": [
-        0.12,
+        -0.18,
         1.32,
         -0.55
       ],
-      "fov": 43.0,
+      "fov": 48.0,
       "transition": "cut",
       "duration": 3.8,
       "lead_pause": 0.05,
       "hold_tail": 0.2,
-      "narration": "One hour of sleep pays twenty dollars. No questions asked.",
-      "caption": "One hour of sleep pays twenty dollars. No questions asked.",
+      "narration": "Every hour of sleep could be sold for cash.",
+      "caption": "Every hour of sleep could be sold for cash.",
       "caption_chunks": [],
       "speaker": "narrator",
-      "voice_direction": "Matter-of-fact, deadpan setup, slight beat before 'No questions asked.'",
+      "voice_direction": "Matter-of-fact, brisk story setup.",
       "is_silent_beat": false,
       "actors": [
         {
@@ -526,18 +515,7 @@
           "color": "#8a99ad"
         }
       ],
-      "sfx": [
-        {
-          "category": "objects",
-          "asset": "paper_sign",
-          "at": 0.9,
-          "gain_db": -12.0,
-          "duration": 0.0,
-          "loop": false,
-          "duck_under_speech": true,
-          "reason": "Signing away a month of sleep"
-        }
-      ],
+      "sfx": [],
       "topic_tags": [],
       "door_open": 0.0,
       "door_end_open": 0.0,
@@ -745,16 +723,6 @@
         }
       ],
       "sfx": [
-        {
-          "category": "ui",
-          "asset": "pc_power_on",
-          "at": 0.85,
-          "gain_db": -12.0,
-          "duration": 0.0,
-          "loop": false,
-          "duck_under_speech": true,
-          "reason": "Gaming PC powers on"
-        },
         {
           "category": "objects",
           "asset": "keyboard_clicks",
@@ -1211,16 +1179,6 @@
       ],
       "sfx": [
         {
-          "category": "ambience",
-          "asset": "room_tone_quiet",
-          "at": 0.0,
-          "gain_db": -20.0,
-          "duration": 4.0,
-          "loop": true,
-          "duck_under_speech": true,
-          "reason": "Sustained quiet room hum under tired close-up"
-        },
-        {
           "category": "impacts",
           "asset": "desk_thud",
           "at": 3.15,
@@ -1325,16 +1283,6 @@
       ],
       "sfx": [
         {
-          "category": "footsteps",
-          "asset": "footsteps_wood",
-          "at": 0.35,
-          "gain_db": -16.0,
-          "duration": 0.0,
-          "loop": false,
-          "duck_under_speech": true,
-          "reason": "Slow tired steps toward the door"
-        },
-        {
           "category": "doors",
           "asset": "door_click",
           "at": 2.65,
@@ -1363,30 +1311,30 @@
       "camera_pos": [
         -0.25,
         2.38,
-        6.45
+        6.8
       ],
       "camera_end_pos": [
-        0.1,
+        0.05,
         2.22,
-        5.75
+        6.6
       ],
       "camera_target": [
-        0.05,
+        0.1,
         1.05,
         -0.85
       ],
       "camera_end_target": [
-        0.15,
+        0.1,
         1.02,
         -0.85
       ],
-      "fov": 46.0,
+      "fov": 52.0,
       "transition": "cut",
       "duration": 4.2,
       "lead_pause": 0.1,
       "hold_tail": 0.45,
-      "narration": "His roommate was fast asleep. Wait\u2014why did he still have his sleep?",
-      "caption": "His roommate was fast asleep. Wait\u2014why did he still have his sleep?",
+      "narration": "His roommate was fast asleep. He had bought all of Daniel’s sleep.",
+      "caption": "His roommate was fast asleep. He had bought all of Daniel’s sleep.",
       "caption_chunks": [],
       "speaker": "narrator",
       "voice_direction": "Surprise realization turning puzzled and funny.",
@@ -1498,18 +1446,7 @@
           "color": "#8a99ad"
         }
       ],
-      "sfx": [
-        {
-          "category": "cloth",
-          "asset": "cloth_rustle",
-          "at": 0.8,
-          "gain_db": -18.0,
-          "duration": 0.0,
-          "loop": false,
-          "duck_under_speech": true,
-          "reason": "Gentle blanket shift as roommate sleeps"
-        }
-      ],
+      "sfx": [],
       "topic_tags": [],
       "door_open": 0.9,
       "door_end_open": 0.9,
@@ -1554,7 +1491,7 @@
       "caption": "...",
       "caption_chunks": [],
       "speaker": "narrator",
-      "voice_direction": "Silent reaction hold \u2014 let the joke land.",
+      "voice_direction": "Silent reaction hold — let the joke land.",
       "is_silent_beat": true,
       "actors": [
         {
@@ -1655,12 +1592,12 @@
       "camera_pos": [
         0.05,
         2.15,
-        5.65
+        6.5
       ],
       "camera_end_pos": [
         0.1,
         2.35,
-        6.45
+        6.8
       ],
       "camera_target": [
         0.05,
@@ -1677,8 +1614,8 @@
       "duration": 3.5,
       "lead_pause": 0.08,
       "hold_tail": 0.5,
-      "narration": "Turns out he never sold his sleep. He just bought the computer from Daniel.",
-      "caption": "Turns out he never sold his sleep. He just bought the computer from Daniel.",
+      "narration": "And his roommate wouldn’t wake up to give it back.",
+      "caption": "And his roommate wouldn’t wake up to give it back.",
       "caption_chunks": [],
       "speaker": "narrator",
       "voice_direction": "Dry comedic closer, soft smile in the voice.",
@@ -1750,39 +1687,9 @@
           "state": "default",
           "label": "",
           "color": "#8a99ad"
-        },
-        {
-          "id": "pc_stolen",
-          "type": "pc_box",
-          "position": [
-            0.22,
-            0.0,
-            -1.45
-          ],
-          "end_position": [
-            0.22,
-            0.0,
-            -1.45
-          ],
-          "rotation_y": 0.0,
-          "scale": 1.0,
-          "state": "default",
-          "label": "FOR LEO",
-          "color": "#8a99ad"
         }
       ],
-      "sfx": [
-        {
-          "category": "comedy",
-          "asset": "deadpan_tap",
-          "at": 2.9,
-          "gain_db": -15.0,
-          "duration": 0.0,
-          "loop": false,
-          "duck_under_speech": true,
-          "reason": "Restrained dry closing beat"
-        }
-      ],
+      "sfx": [],
       "topic_tags": [],
       "door_open": 0.0,
       "door_end_open": 0.0,

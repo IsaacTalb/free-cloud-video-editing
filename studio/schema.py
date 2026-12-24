@@ -301,8 +301,8 @@ def validate_shot(shot: dict[str, Any], known_chars: set[str], idx: int) -> dict
             if isinstance(c, dict):
                 caption_chunks.append({
                     "text": _clean_text(c.get("text", ""), 80, "caption_chunk.text"),
-                    "start": round(_num(c.get("start", 0.0), 0.0, 25.0, "caption_chunk.start"), 3),
-                    "end": round(_num(c.get("end", duration_s), 0.0, 25.0, "caption_chunk.end"), 3),
+                    "start": round(_num(c.get("start", 0.0), 0.0, 90.0, "caption_chunk.start"), 3),
+                    "end": round(_num(c.get("end", duration_s), 0.0, 90.0, "caption_chunk.end"), 3),
                 })
 
     return {
@@ -361,6 +361,8 @@ def validate_plan(plan: dict[str, Any]) -> dict[str, Any]:
         raise SchemaError("plan.shots must contain 1 to 36 shots")
     shots = [validate_shot(s, known, i) for i, s in enumerate(shots_raw)]
 
+    if len({s["id"] for s in shots}) != len(shots):
+        raise SchemaError("Shot IDs must be unique")
     total_duration = round(sum(s["duration"] for s in shots), 3)
     if total_duration > 90.0:
         raise SchemaError(f"total duration {total_duration}s exceeds 90s cap")
