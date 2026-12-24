@@ -1,5 +1,5 @@
 """Single-file Kaggle render worker. Job input is data, never executable code."""
-import argparse, json, math, re, shutil, subprocess, tempfile
+import argparse, base64, json, math, re, shutil, subprocess, tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -160,15 +160,21 @@ def frame(beat,index,total,progress,w,h,variant):
     box(.08,.89,.92,.901,fg);box(.08,.89,.08+.84*(index+progress)/total,.901,accent)
     return im
 
-def render(job,out,model_path="",network=False,width=720,height=1280,fps=24):
+def render(job,out,model_path="",network=False,width=720,height=1280,fps=24,voice_bundle=None):
     if job["profile"]["preview"] not in PALETTES:raise ValueError("unsupported storyboard profile")
     text=generate_idea(job,model_path) if job["kind"]=="idea" else job["prompt"]
     beats=split_beats(text,job["kind"])
+    if voice_bundle is not None:
+        if network or job["kind"]=="idea" or [t["text"] for t in voice_bundle["tracks"]]!=beats:raise ValueError("Voice track does not match script")
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="cv-",dir="/tmp") as temp:
         work=Path(temp); clips=[]; total=0
         for i,beat in enumerate(beats):
-            wav=work/f"{i}.wav";speech(beat,wav,network)
+            wav=work/f"{i}.wav"
+            if voice_bundle is not None:
+                mp3=work/f"{i}.mp3";mp3.write_bytes(base64.b64decode(voice_bundle["tracks"][i]["mp3"],validate=True))
+                invoke(["ffmpeg","-y","-i",str(mp3),"-ar","44100","-ac","1",str(wav)])
+            else:speech(beat,wav,network)
             seconds=duration(wav)
             count=max(fps,math.ceil((seconds+.12)*fps));total+=count/fps
             if total>90:raise RuntimeError("Narration exceeds the 90-second preview cap")
@@ -191,7 +197,7 @@ def render(job,out,model_path="",network=False,width=720,height=1280,fps=24):
         assert video["codec_name"]=="h264" and video["width"]==width and video["height"]==height
         assert any(s["codec_name"]=="aac" for s in streams["streams"])
         assert 0<output.stat().st_size<49_000_000
-        report={"job_id":job["id"],"profile":job["style"],"tier":"2D storyboard preview","duration":duration(output),"width":width,"height":height,"fps":fps,"beats":len(beats),"bytes":output.stat().st_size,"verified_decode":True,"voice":"edge-tts" if network else "offline English (Flite/eSpeak)","captions":"phrase-level"}
+        report={"job_id":job["id"],"profile":job["style"],"tier":"2D storyboard preview","duration":duration(output),"width":width,"height":height,"fps":fps,"beats":len(beats),"bytes":output.stat().st_size,"verified_decode":True,"voice":("Gemini "+voice_bundle["voice"]) if voice_bundle is not None else ("edge-tts" if network else "offline English (Flite/eSpeak)"),"captions":"phrase-level"}
         (out/"qa.json").write_text(json.dumps(report,indent=2))
         return report
 

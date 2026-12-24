@@ -14,13 +14,13 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install kaggle==2.2.6 requests==2.32.5
+      - run: pip install kaggle==2.2.6 requests==2.32.5 Pillow==12.0.0
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - name: Claim approved job, run Kaggle, deliver privately
         env:
@@ -34,5 +34,10 @@ jobs:
           KAGGLE_MODEL_DATASET: ${{ vars.KAGGLE_MODEL_DATASET }}
           KAGGLE_MODEL_PATH: ${{ vars.KAGGLE_MODEL_PATH }}
           KAGGLE_GPU: ${{ vars.KAGGLE_GPU }}
+          ENABLE_GEMINI_TTS: ${{ vars.ENABLE_GEMINI_TTS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE }}
+          GEMINI_TTS_MAX_REQUESTS: ${{ vars.GEMINI_TTS_MAX_REQUESTS }}
           ENABLE_NETWORK_TTS: ${{ vars.ENABLE_NETWORK_TTS }}
-        run: python runner/bridge.py "$JOB_ID"
+        run: python -m runner.bridge "$JOB_ID"
