@@ -151,6 +151,7 @@ def build_multitrack_mix(
     out_dir: Path,
     sfx_dir: Path | None = None,
     duck_db: float = -10.5,
+    voice_group_ends: dict[int, int] | None = None,
 ) -> dict[str, Any]:
     """Assemble isolated narration.wav, sfx.wav, normalized mix.wav, and cue sheet."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -158,6 +159,7 @@ def build_multitrack_mix(
     assets_meta = manifest.get("assets", {})
 
     shots = plan["shots"]
+    voice_group_ends = voice_group_ends or {}
     total_dur = sum(s["duration"] for s in shots)
     total_samples = int(math.ceil(total_dur * SAMPLE_RATE))
 
@@ -182,13 +184,16 @@ def build_multitrack_mix(
                 clip[-fade_n:] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)
             lead_offset = int(shot.get("lead_pause", 0.0) * SAMPLE_RATE)
             start_idx = int(shot_start * SAMPLE_RATE) + lead_offset
-            max_len = max(0, int(shot_end * SAMPLE_RATE) - start_idx)
+            end_shot = voice_group_ends.get(i, i)
+            clip_end = shot_start + sum(s["duration"] for s in shots[i:end_shot+1])
+            max_len = max(0, int(round(clip_end * SAMPLE_RATE)) - start_idx)
             place_n = min(len(clip), max_len)
             if place_n > 0 and start_idx < total_samples:
                 end_idx = min(total_samples, start_idx + place_n)
                 narration_track[start_idx:end_idx] += clip[:end_idx - start_idx]
             speech_windows.append({
                 "shot_id": shot["id"],
+                "shot_ids": [s["id"] for s in shots[i:end_shot+1]],
                 "speaker": shot.get("speaker", "narrator"),
                 "start": round(shot_start + shot.get("lead_pause", 0.0), 3),
                 "end": round(shot_start + shot.get("lead_pause", 0.0) + len(clip) / SAMPLE_RATE, 3),

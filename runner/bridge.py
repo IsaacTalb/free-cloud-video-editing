@@ -333,6 +333,8 @@ def process(job_id):
                 f"Voice: {voice_label}\n"
                 f"SFX cues: {qa.get('sfx_cue_count', 0)} • Sync Δ: {qa.get('av_sync_delta_ms', 0)}ms"
             )
+            if qa.get("gemini_requests"):
+                caption += f"\nGemini: {qa['gemini_requests']} speech requests / {qa.get('speech_scene_count', qa.get('shots', 0))} spoken scenes"
             with video.open("rb") as f:
                 telegram(
                     "sendVideo",

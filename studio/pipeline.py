@@ -65,6 +65,80 @@ def _synthesize_local_tts(text: str, dest_wav: Path, network: bool = False) -> f
         raise RuntimeError("No offline speech engine available (install espeak-ng or enable Gemini 3.8 Flash TTS).") from exc
 
 
+def narration_layout(shots, tracks):
+    """Validate exact text, order and consecutive shots before decoding any group."""
+    groups = {}
+    expected = [(i, s["id"], s["narration"]) for i,s in enumerate(shots)
+                if s["narration"] and not s["is_silent_beat"]]
+    pos = 0
+    for track in tracks:
+        segments = track.get("segments") or [{"shot_id": track.get("shot_id"), "text": track.get("text")}]
+        n = len(segments)
+        refs = expected[pos:pos+n]
+        if not n or [(s.get("shot_id"),s.get("text")) for s in segments] != [(sid,text) for _,sid,text in refs]:
+            raise VoiceError("Gemini bundle must match every spoken shot exactly.")
+        if track.get("text") != "\n".join(x[2] for x in refs) or track.get("shot_id") != refs[0][1]:
+            raise VoiceError("Gemini group transcript does not match the approved shots.")
+        indexes = [r[0] for r in refs]
+        if indexes != list(range(indexes[0], indexes[0]+n)):
+            raise VoiceError("Gemini group cannot cross an intentional silence.")
+        if len({shots[i].get("speaker", "narrator") for i in indexes}) != 1:
+            raise VoiceError("Gemini group cannot combine different speakers.")
+        groups[indexes[0]] = (indexes[-1], track)
+        pos += n
+    if pos != len(expected):
+        raise VoiceError("Gemini bundle must match every spoken shot exactly.")
+    return groups
+
+
+def align_group(shots, start, end, samples, fps, timeline_start):
+    """Continuous audio, estimated visual cuts weighted by narration length.
+    No ASR or word-accurate timing is claimed; the WAV is never sliced for playback.
+    """
+    group = shots[start:end+1]
+    seconds = len(samples)/SAMPLE_RATE
+    lead = float(group[0].get("lead_pause", 0.06))
+    hold = float(group[-1].get("hold_tail", 0.22))
+    speech_start = timeline_start + lead
+    total_frames = math.ceil(max(1.2, lead+seconds+hold)*fps)
+    weights = [max(1,len(s["narration"].split())) for s in group]
+    # Internal cuts align to frames, with one frame of minimum space for each shot.
+    cumulative = 0
+    previous = 0
+    # Prefer an actual low-energy pause near each estimated cut. This is not
+    # forced alignment, but avoids moving scenes mid-phrase when a pause exists.
+    quiet_threshold = max(0.004, float(abs(samples).max()) * 0.035) if len(samples) else 0.004
+    boundaries = [0]
+    for j,w in enumerate(weights[:-1]):
+        cumulative += w
+        cut = round((lead+seconds*cumulative/sum(weights))*fps)
+        lo, hi = previous+1, total_frames-(len(group)-j-1)
+        cut = max(lo,min(hi,cut))
+        radius=max(1,round(fps*0.35))
+        for candidate in sorted(range(max(lo,cut-radius),min(hi,cut+radius)+1),key=lambda f:abs(f-cut)):
+            t = candidate/fps-lead
+            center=round(t*SAMPLE_RATE)
+            window=round(0.055*SAMPLE_RATE)
+            if center-window>=0 and center+window<=len(samples):
+                if float(abs(samples[center-window:center+window]).mean())<=quiet_threshold:
+                    cut=candidate
+                    break
+        boundaries.append(cut)
+        previous = cut
+    boundaries.append(total_frames)
+    for j,shot in enumerate(group):
+        shot["duration"] = round((boundaries[j+1]-boundaries[j])/fps, 6)
+        if shot["duration"] > 25:
+            raise RuntimeError("Narration shot exceeds 25 seconds; split the line.")
+        shot["lead_pause"] = lead if j==0 else 0.0
+        shot["hold_tail"] = hold if j==len(group)-1 else 0.0
+        offset0 = max(0.0, boundaries[j]/fps-lead)
+        offset1 = max(offset0, min(seconds,boundaries[j+1]/fps-lead))
+        a,b = round(offset0*SAMPLE_RATE),round(offset1*SAMPLE_RATE)
+        shot["caption_chunks"] = estimate_word_chunks(shot["narration"],speech_start+offset0,offset1-offset0,samples[a:b],SAMPLE_RATE) if b>a else []
+    return sum(s["duration"] for s in group)
+
+
 def render_studio_job(
     job: dict[str, Any],
     out_dir: Path,
@@ -94,54 +168,55 @@ def render_studio_job(
     # 3. Synthesize/decode speech per shot & align shot duration + caption chunks to ACTUAL speech!
     with tempfile.TemporaryDirectory(prefix="studio-run-") as tmp:
         work = Path(tmp)
-        shot_wavs: list[Path | None] = []
-        spoken_cursor = 0
+        shot_wavs: list[Path | None] = [None] * len(shots)
+        group_ends = {}
         gemini_tracks = voice_bundle.get("tracks", []) if voice_bundle is not None else []
         global_t = 0.0
+        groups = {}
         if voice_bundle is not None:
-            expected = [(s["id"], s["narration"]) for s in shots if s["narration"] and not s["is_silent_beat"]]
-            actual = [(t.get("shot_id"), t.get("text")) for t in gemini_tracks]
-            if expected != actual or voice_bundle.get("verified") is not True:
+            if voice_bundle.get("verified") is not True:
                 raise VoiceError("Gemini bundle must match every spoken shot exactly.")
-
-        for i, shot in enumerate(shots):
+            groups = narration_layout(shots, gemini_tracks)
+        i = 0
+        while i < len(shots):
+            shot = shots[i]
             text = (shot.get("narration") or "").strip()
             if shot.get("is_silent_beat") or not text:
-                shot_wavs.append(None)
                 shot["caption_chunks"] = []
                 global_t += shot["duration"]
+                i += 1
                 continue
 
             wav_path = work / f"shot_{i:02d}.wav"
             if voice_bundle is not None:
-                if spoken_cursor >= len(gemini_tracks):
-                    raise VoiceError("Gemini voice bundle has fewer tracks than spoken shots.")
-                track = gemini_tracks[spoken_cursor]
-                spoken_cursor += 1
+                end, track = groups[i]
                 mp3 = work / f"shot_{i:02d}.mp3"
                 mp3.write_bytes(base64.b64decode(track["mp3"], validate=True))
                 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-ar", str(SAMPLE_RATE), "-ac", "1", str(wav_path)], check=True, timeout=60)
-                speech_dur = _ffprobe_duration(wav_path)
+                samples = _read_wav_mono(wav_path, SAMPLE_RATE)
+                global_t += align_group(shots, i, end, samples, fps, global_t)
+                shot_wavs[i] = wav_path
+                group_ends[i] = end
+                i = end+1
             else:
                 speech_dur = _synthesize_local_tts(text, wav_path, network=network)
-
-            # Align shot duration to actual speech + lead pause + deliberate hold tail!
-            lead = float(shot.get("lead_pause", 0.06))
-            hold = float(shot.get("hold_tail", 0.22))
-            shot["duration"] = round(math.ceil(max(1.2, lead + speech_dur + hold) * fps) / fps, 6)
-            if shot["duration"] > 25:
-                raise RuntimeError("Narration shot exceeds 25 seconds; split the line.")
-            samples = _read_wav_mono(wav_path, SAMPLE_RATE)
-            shot["caption_chunks"] = estimate_word_chunks(text, global_t + lead, speech_dur, samples, SAMPLE_RATE)
-            shot_wavs.append(wav_path)
-            global_t += shot["duration"]
+                lead = float(shot.get("lead_pause", 0.06))
+                hold = float(shot.get("hold_tail", 0.22))
+                shot["duration"] = round(math.ceil(max(1.2, lead + speech_dur + hold) * fps) / fps, 6)
+                if shot["duration"] > 25:
+                    raise RuntimeError("Narration shot exceeds 25 seconds; split the line.")
+                samples = _read_wav_mono(wav_path, SAMPLE_RATE)
+                shot["caption_chunks"] = estimate_word_chunks(text, global_t + lead, speech_dur, samples, SAMPLE_RATE)
+                shot_wavs[i] = wav_path
+                global_t += shot["duration"]
+                i += 1
 
         plan["total_duration"] = round(global_t, 6)
         if plan["total_duration"] > 90.0:
             raise RuntimeError(f"Rendered duration {plan['total_duration']}s exceeds 90s cap")
 
         # 4. Build editable separated narration.wav + sfx.wav + normalized mix.wav + cue sheet
-        cue_sheet = build_multitrack_mix(plan, shot_wavs, out_dir=out_dir, sfx_dir=sfx_dir)
+        cue_sheet = build_multitrack_mix(plan, shot_wavs, out_dir=out_dir, sfx_dir=sfx_dir, voice_group_ends=group_ends)
         mix_wav = out_dir / "mix.wav"
 
         # 5. Deterministic Three.js/WebGL2 or distinct 2D Canvas frame capture
@@ -216,7 +291,9 @@ def render_studio_job(
             "voice_model": voice_meta["model"],
             "voice_name": voice_meta["voice"],
             "voice_fallback": voice_meta["fallback"],
-            "captions": "estimated phrase timing from speech waveform; not ASR-aligned word timestamps",
+            "gemini_requests": len(gemini_tracks),
+            "speech_scene_count": sum(bool(s["narration"]) and not s["is_silent_beat"] for s in shots),
+            "captions": "estimated phrase timing and grouped scene cuts; not ASR-aligned word timestamps",
             "loudness": cue_sheet["loudness"],
             "sfx_cue_count": sum(c["asset"] != "silence" for c in cue_sheet["sfx_cues"]),
             "intentional_silence_count": sum(c["asset"] == "silence" for c in cue_sheet["sfx_cues"]),

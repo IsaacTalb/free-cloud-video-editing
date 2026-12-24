@@ -131,6 +131,45 @@ def _default_mood(style: str) -> str:
     return "Clean, dry documentary narration, natural and engaging, crisp articulation."
 
 
+def group_spoken_shots(shot_plan, style, voice, max_words=30):
+    """Group adjacent same-speaker narration; keep scene boundaries as data."""
+    groups = []
+    current = []
+    current_voice = current_speaker = None
+    chars = shot_plan.get("characters", {})
+    def flush():
+        nonlocal current
+        if not current:
+            return
+        direction = current[0]["direction"] if len(current) == 1 else (
+            _default_mood(style) + " Read every line in order, naturally; do not add words."
+        )
+        groups.append({
+            "text": "\n".join(s["text"] for s in current),
+            "voice": current_voice,
+            "direction": direction,
+            "shot_id": current[0]["shot_id"],
+            "segments": [{"shot_id": s["shot_id"], "text": s["text"]} for s in current],
+        })
+        current = []
+    for shot in shot_plan["shots"]:
+        text = (shot.get("narration") or "").strip()
+        if not text or shot.get("is_silent_beat"):
+            flush()
+            continue
+        speaker = shot.get("speaker", "narrator")
+        chosen_voice = chars.get(speaker, {}).get("voice", voice) if speaker != "narrator" else voice
+        if chosen_voice not in VOICES:
+            chosen_voice = voice
+        if current and (chosen_voice != current_voice or speaker != current_speaker
+                        or len(current) >= 3 or sum(len(s["text"].split()) for s in current)+len(text.split()) > max_words):
+            flush()
+        current_voice, current_speaker = chosen_voice, speaker
+        current.append({"text": text, "shot_id": shot["id"], "direction": shot.get("voice_direction") or _default_mood(style)})
+    flush()
+    return groups
+
+
 def prepare_tracks(job, env=None, post=requests.post, shot_plan=None, *, clock=time.monotonic, sleep=time.sleep):
     """Prepare verified Gemini TTS tracks for a job, or None if not opted in.
 
@@ -161,30 +200,25 @@ def prepare_tracks(job, env=None, post=requests.post, shot_plan=None, *, clock=t
         raise VoiceError("Invalid Gemini TTS model, voice or request limit.")
 
     if shot_plan is not None:
-        # Shot-plan mode: preserve exact emotional direction & consistent character voices
-        spoken_items = []
-        chars = shot_plan.get("characters", {})
-        for s in shot_plan.get("shots", []):
-            text = (s.get("narration") or "").strip()
-            if not text or s.get("is_silent_beat"):
-                continue
-            speaker = s.get("speaker", "narrator")
-            c_voice = chars.get(speaker, {}).get("voice", voice) if speaker != "narrator" else voice
-            if c_voice not in VOICES:
-                c_voice = voice
-            direction = s.get("voice_direction") or _default_mood(job["style"])
-            spoken_items.append((text, c_voice, direction, s.get("id", "")))
-        if len(spoken_items) > cap:
-            raise VoiceError(f"Voice request limit: {len(spoken_items)} spoken shots exceeds {cap}. Shorten script or raise cap to 16.")
+        grouped = env.get("GEMINI_TTS_GROUP_SHOTS", "true").lower() != "false"
+        if grouped:
+            spoken_items = group_spoken_shots(shot_plan, job["style"], voice)
+        else:
+            # Preserve optional one-request-per-shot mode while retaining silence boundaries.
+            spoken_items = []
+            for shot in shot_plan["shots"]:
+                if shot.get("is_silent_beat") or not (shot.get("narration") or "").strip():
+                    continue
+                spoken_items.extend(group_spoken_shots({**shot_plan, "shots": [shot]}, job["style"], voice))
     else:
         try:
             beats = split_beats(job["prompt"], job["kind"])
         except RuntimeError:
             raise VoiceError("Script exceeds the storyboard beat limit.") from None
-        if len(beats) > cap:
-            raise VoiceError(f"Voice request limit: {len(beats)} beats exceeds {cap}. Shorten script or raise cap to 16.")
         mood = _default_mood(job["style"])
-        spoken_items = [(b, voice, mood, f"beat_{i:02d}") for i, b in enumerate(beats)]
+        spoken_items = [{"text": b, "voice": voice, "direction": mood, "shot_id": f"beat_{i:02d}"} for i,b in enumerate(beats)]
+    if len(spoken_items) > cap:
+        raise VoiceError(f"Voice request limit: {len(spoken_items)} narration blocks exceeds {cap}. Shorten script or raise cap to 16.")
 
     # Never retry an API request that might have incurred usage.
     tracks = []
@@ -195,7 +229,8 @@ def prepare_tracks(job, env=None, post=requests.post, shot_plan=None, *, clock=t
     interval = 60.0 / rpm + 1.0
     last_start = None
     with tempfile.TemporaryDirectory(prefix="gemini-voice-") as folder:
-        for i, (text, track_voice, direction, shot_id) in enumerate(spoken_items):
+        for i, item in enumerate(spoken_items):
+            text, track_voice, direction, shot_id = (item[k] for k in ("text","voice","direction","shot_id"))
             if last_start is not None:
                 remaining = max(0.0, last_start + interval - clock())
                 if remaining:
@@ -230,6 +265,7 @@ def prepare_tracks(job, env=None, post=requests.post, shot_plan=None, *, clock=t
                 "direction": direction,
                 "duration": round(seconds, 3),
                 "mp3": base64.b64encode(data).decode("ascii"),
+                **({"segments": item["segments"]} if "segments" in item else {}),
             })
     return {
         "engine": "gemini-tts",
