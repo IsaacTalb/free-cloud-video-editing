@@ -45,7 +45,7 @@ class GeminiTest(unittest.TestCase):
             self.assertEqual(call.kwargs["json"]["input"][0]["content"][0]["text"],bundle["tracks"][index]["text"])
         with tempfile.TemporaryDirectory() as tmp:
             d=Path(tmp)
-            bridge.make_kernel(self.job,d,"test-owner",voice_bundle=bundle)
+            bridge.make_kernel(self.job,d,"test-owner",voice_bundle=bundle,engine="legacy")
             source=(d/"render.py").read_text()
             compile(source,"render.py","exec")
             self.assertNotIn(self.env["GEMINI_API_KEY"],source)

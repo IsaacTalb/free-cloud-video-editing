@@ -15,7 +15,7 @@ async function say(env,text){
   if(!res.ok||!(await res.json()).ok)throw Error('telegram reply failed');
 }
 const styleList=()=>Object.entries(styles).map(([id,s])=>id+' — '+s.label).join('\n');
-const help=()=>'Send a script directly (paint comedy), or choose a style:\n/new paint script <your narration>\n/new physics idea <topic>\n/new whiteboard scenes <one scene per line>\n/styles — all creative briefs\n/render <job id> — approve a preview\n/status [job id]\n/cancel <job id>\nThis release makes an animated 2D storyboard preview, not full 3D. Idea mode needs an optional local model.';
+const help=()=>'Send a script directly (paint comedy), or choose a style:\n/new blocky script <your story>\n/new physics idea <topic>\n/new whiteboard scenes <one scene per line>\n/styles — all creative briefs\n/render <job id> — approve a render\n/status [job id]\n/cancel <job id>\nSupports 7 Three.js 3D styles and 5 procedural 2D styles. Drafts require explicit /render approval.';
 async function dispatch(env){
   // A conditional D1 update is the dispatch throttle, including webhook redeliveries.
   const t=now();
@@ -40,7 +40,7 @@ async function telegram(req,env,ctx){
   const seen=await db(env,'INSERT OR IGNORE INTO updates VALUES (?,?) RETURNING id',update.update_id,t).first();
   if(!seen)return json({ok:true});
   const input=m.text.trim();let reply=help(), enqueue=false;
-  if(input==='/styles')reply=styleList()+'\n\nAll 12 are creative directions; currently rendered as bounded 2D previews.';
+  if(input==='/styles')reply=styleList()+'\n\n7 styles render in Three.js 3D WebGL; 5 render via distinct procedural 2D Canvas pipelines.';
   else if(input==='/start'||input==='/help')reply=help();
   else if(input==='/status'){
     const {results}=await db(env,'SELECT id,style,state,detail FROM jobs ORDER BY created_at DESC LIMIT 6').all();

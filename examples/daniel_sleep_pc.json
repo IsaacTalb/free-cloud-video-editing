@@ -1,0 +1,1795 @@
+{
+  "schema_version": 2,
+  "title": "Daniel Sold His Sleep for a Gaming PC",
+  "style": "blocky",
+  "aspect": "9:16",
+  "narrator_voice": "Charon",
+  "target_fps": 30,
+  "caption_style": "storytime",
+  "characters": {
+    "daniel": {
+      "id": "daniel",
+      "name": "Daniel",
+      "role": "protagonist",
+      "voice": "Charon",
+      "build": "blocky",
+      "outfit": "hoodie",
+      "hair_style": "messy",
+      "skin": "#f0c29e",
+      "hair": "#2a201b",
+      "shirt": "#3568b8",
+      "pants": "#2b323f",
+      "shoes": "#1b2028",
+      "accent": "#ff9a48"
+    },
+    "clerk": {
+      "id": "clerk",
+      "name": "Broker",
+      "role": "merchant",
+      "voice": "Orus",
+      "build": "blocky",
+      "outfit": "suit",
+      "hair_style": "side_part",
+      "skin": "#d9a986",
+      "hair": "#1f1d22",
+      "shirt": "#6c3648",
+      "pants": "#212026",
+      "shoes": "#18171c",
+      "accent": "#f4c84a"
+    },
+    "roommate": {
+      "id": "roommate",
+      "name": "Leo",
+      "role": "roommate",
+      "voice": "Puck",
+      "build": "blocky",
+      "outfit": "pajamas",
+      "hair_style": "short",
+      "skin": "#eac09a",
+      "hair": "#4a3222",
+      "shirt": "#4f8f77",
+      "pants": "#3c685a",
+      "shoes": "#2c2e33",
+      "accent": "#ffd479"
+    }
+  },
+  "shots": [
+    {
+      "index": 0,
+      "id": "shot_01_hook",
+      "beat": "hook",
+      "location": "town_plaza",
+      "lighting": "golden",
+      "shot_type": "establishing",
+      "camera_move": "dolly_in",
+      "camera_pos": [
+        1.35,
+        2.25,
+        8.2
+      ],
+      "camera_end_pos": [
+        0.75,
+        2.05,
+        6.4
+      ],
+      "camera_target": [
+        -0.05,
+        1.5,
+        -1.2
+      ],
+      "camera_end_target": [
+        -0.1,
+        1.48,
+        -0.8
+      ],
+      "fov": 44.0,
+      "transition": "cut",
+      "duration": 3.4,
+      "lead_pause": 0.08,
+      "hold_tail": 0.2,
+      "narration": "In Daniel's town, you can sell your sleep for cash.",
+      "caption": "In Daniel's town, you can sell your sleep for cash.",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Brisk, intrigued storytime hook, clean punch on 'sell your sleep'.",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "look_around",
+          "end_pose": "point",
+          "expression": "curious",
+          "end_expression": "excited",
+          "position": [
+            -0.75,
+            0.0,
+            1.2
+          ],
+          "end_position": [
+            -0.35,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 0.35,
+          "end_rotation_y": 0.18,
+          "fatigue": 0.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "town_sign",
+          "type": "sign_board",
+          "position": [
+            0.35,
+            0.0,
+            -1.8
+          ],
+          "end_position": [
+            0.35,
+            0.0,
+            -1.8
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "SLEEP EXCHANGE",
+          "color": "#f4b942"
+        },
+        {
+          "id": "lamp_l",
+          "type": "streetlamp",
+          "position": [
+            -2.6,
+            0.0,
+            -1.0
+          ],
+          "end_position": [
+            -2.6,
+            0.0,
+            -1.0
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "lamp_r",
+          "type": "streetlamp",
+          "position": [
+            2.9,
+            0.0,
+            -1.0
+          ],
+          "end_position": [
+            2.9,
+            0.0,
+            -1.0
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "reveals",
+          "asset": "ui_tick",
+          "at": 0.15,
+          "gain_db": -16.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Subtle opening cue on the exchange sign"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.0,
+      "pc_power": false,
+      "screen_mode": "game",
+      "visual_note": "Immediate compelling first 1-2s: warm golden town plaza, grounded streetlamps, Daniel walking toward SLEEP EXCHANGE sign."
+    },
+    {
+      "index": 1,
+      "id": "shot_02_rule",
+      "beat": "rule",
+      "location": "shop",
+      "lighting": "day",
+      "shot_type": "two_shot",
+      "camera_move": "pan_right",
+      "camera_pos": [
+        -0.35,
+        2.0,
+        5.8
+      ],
+      "camera_end_pos": [
+        0.1,
+        1.92,
+        5.2
+      ],
+      "camera_target": [
+        0.05,
+        1.32,
+        -0.55
+      ],
+      "camera_end_target": [
+        0.12,
+        1.32,
+        -0.55
+      ],
+      "fov": 43.0,
+      "transition": "cut",
+      "duration": 3.8,
+      "lead_pause": 0.05,
+      "hold_tail": 0.2,
+      "narration": "One hour of sleep pays twenty dollars. No questions asked.",
+      "caption": "One hour of sleep pays twenty dollars. No questions asked.",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Matter-of-fact, deadpan setup, slight beat before 'No questions asked.'",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "clerk",
+          "pose": "hold_prop",
+          "end_pose": "hand_over",
+          "expression": "smug",
+          "end_expression": "smug",
+          "position": [
+            0.75,
+            0.0,
+            -1.15
+          ],
+          "end_position": [
+            0.75,
+            0.0,
+            -1.15
+          ],
+          "rotation_y": -0.35,
+          "end_rotation_y": -0.35,
+          "fatigue": 0.0,
+          "holding": "sleep_vial",
+          "speaking": false,
+          "look_at": null
+        },
+        {
+          "id": "daniel",
+          "pose": "think",
+          "end_pose": "look_around",
+          "expression": "curious",
+          "end_expression": "excited",
+          "position": [
+            -0.82,
+            0.0,
+            0.35
+          ],
+          "end_position": [
+            -0.82,
+            0.0,
+            0.35
+          ],
+          "rotation_y": 0.65,
+          "end_rotation_y": 0.65,
+          "fatigue": 0.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "counter",
+          "type": "shop_counter",
+          "position": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "cash",
+          "type": "money_stack",
+          "position": [
+            -0.35,
+            1.0,
+            -0.35
+          ],
+          "end_position": [
+            -0.35,
+            1.0,
+            -0.35
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "reg",
+          "type": "cash_register",
+          "position": [
+            1.05,
+            1.0,
+            -0.4
+          ],
+          "end_position": [
+            1.05,
+            1.0,
+            -0.4
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "vial_counter",
+          "type": "sleep_vial",
+          "position": [
+            0.22,
+            1.0,
+            -0.35
+          ],
+          "end_position": [
+            0.22,
+            1.0,
+            -0.35
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "glow",
+          "label": "",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "objects",
+          "asset": "coin_exchange",
+          "at": 1.45,
+          "gain_db": -14.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Cash slides over the counter"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.0,
+      "pc_power": false,
+      "screen_mode": "game",
+      "visual_note": ""
+    },
+    {
+      "index": 2,
+      "id": "shot_03_deal",
+      "beat": "deal",
+      "location": "shop",
+      "lighting": "day",
+      "shot_type": "closeup",
+      "camera_move": "hold",
+      "camera_pos": [
+        -1.25,
+        1.92,
+        2.75
+      ],
+      "camera_end_pos": [
+        -1.1,
+        1.9,
+        2.55
+      ],
+      "camera_target": [
+        -0.72,
+        1.42,
+        -0.05
+      ],
+      "camera_end_target": [
+        -0.72,
+        1.42,
+        -0.05
+      ],
+      "fov": 38.0,
+      "transition": "cut",
+      "duration": 3.5,
+      "lead_pause": 0.05,
+      "hold_tail": 0.35,
+      "narration": "So Daniel sold a whole month of nights. Right on the spot.",
+      "caption": "So Daniel sold a whole month of nights. Right on the spot.",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Amused disbelief, crisp pause before 'Right on the spot.'",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "hand_over",
+          "end_pose": "celebrate",
+          "expression": "determined",
+          "end_expression": "excited",
+          "position": [
+            -0.82,
+            0.0,
+            0.3
+          ],
+          "end_position": [
+            -0.82,
+            0.0,
+            0.3
+          ],
+          "rotation_y": 0.3,
+          "end_rotation_y": 0.3,
+          "fatigue": 0.1,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        },
+        {
+          "id": "clerk",
+          "pose": "point",
+          "end_pose": "idle",
+          "expression": "smug",
+          "end_expression": "happy",
+          "position": [
+            0.9,
+            0.0,
+            -1.2
+          ],
+          "end_position": [
+            0.9,
+            0.0,
+            -1.2
+          ],
+          "rotation_y": -0.5,
+          "end_rotation_y": -0.5,
+          "fatigue": 0.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "counter",
+          "type": "shop_counter",
+          "position": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "contract_p",
+          "type": "contract",
+          "position": [
+            -0.25,
+            1.01,
+            -0.32
+          ],
+          "end_position": [
+            -0.25,
+            1.01,
+            -0.32
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "cash_big",
+          "type": "money_stack",
+          "position": [
+            -0.72,
+            1.01,
+            -0.18
+          ],
+          "end_position": [
+            -0.72,
+            1.01,
+            -0.18
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.3,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "objects",
+          "asset": "paper_sign",
+          "at": 0.9,
+          "gain_db": -12.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Signing away a month of sleep"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.0,
+      "pc_power": false,
+      "screen_mode": "game",
+      "visual_note": ""
+    },
+    {
+      "index": 3,
+      "id": "shot_04_buy_pc",
+      "beat": "buy_pc",
+      "location": "bedroom",
+      "lighting": "neon_pc",
+      "shot_type": "medium",
+      "camera_move": "follow",
+      "camera_pos": [
+        2.45,
+        2.15,
+        4.15
+      ],
+      "camera_end_pos": [
+        1.75,
+        1.88,
+        3.05
+      ],
+      "camera_target": [
+        0.05,
+        1.15,
+        -1.25
+      ],
+      "camera_end_target": [
+        0.05,
+        1.15,
+        -1.35
+      ],
+      "fov": 43.0,
+      "transition": "match_cut",
+      "duration": 4.2,
+      "lead_pause": 0.05,
+      "hold_tail": 0.25,
+      "narration": "He walked straight home, unboxed a monster gaming PC, and booted it up.",
+      "caption": "He walked straight home, unboxed a monster gaming PC, and booted it up.",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Upbeat momentum, satisfying lift on 'booted it up.'",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "sit_type",
+          "end_pose": "sit_type",
+          "expression": "excited",
+          "end_expression": "happy",
+          "position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "rotation_y": 3.14,
+          "end_rotation_y": 3.14,
+          "fatigue": 0.15,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "desk",
+          "type": "desk",
+          "position": [
+            0.0,
+            0.0,
+            -1.55
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -1.55
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "chair",
+          "type": "chair",
+          "position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "rotation_y": 3.14,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "pc",
+          "type": "gaming_pc",
+          "position": [
+            0.78,
+            0.82,
+            -1.55
+          ],
+          "end_position": [
+            0.78,
+            0.82,
+            -1.55
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "on",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "mon",
+          "type": "monitor",
+          "position": [
+            -0.08,
+            0.82,
+            -1.72
+          ],
+          "end_position": [
+            -0.08,
+            0.82,
+            -1.72
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "game",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "kb",
+          "type": "keyboard",
+          "position": [
+            -0.08,
+            0.82,
+            -1.28
+          ],
+          "end_position": [
+            -0.08,
+            0.82,
+            -1.28
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "mouse",
+          "type": "mouse",
+          "position": [
+            0.36,
+            0.82,
+            -1.28
+          ],
+          "end_position": [
+            0.36,
+            0.82,
+            -1.28
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "box",
+          "type": "pc_box",
+          "position": [
+            -1.35,
+            0.0,
+            -0.95
+          ],
+          "end_position": [
+            -1.35,
+            0.0,
+            -0.95
+          ],
+          "rotation_y": 0.45,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "ui",
+          "asset": "pc_power_on",
+          "at": 0.85,
+          "gain_db": -12.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Gaming PC powers on"
+        },
+        {
+          "category": "objects",
+          "asset": "keyboard_clicks",
+          "at": 2.15,
+          "gain_db": -13.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "First crisp mechanical key clicks"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.0,
+      "pc_power": true,
+      "screen_mode": "game",
+      "visual_note": ""
+    },
+    {
+      "index": 4,
+      "id": "shot_05_day_three",
+      "beat": "exhaustion_setup",
+      "location": "bedroom",
+      "lighting": "night",
+      "shot_type": "medium",
+      "camera_move": "push_slow",
+      "camera_pos": [
+        -2.35,
+        1.88,
+        2.75
+      ],
+      "camera_end_pos": [
+        -1.75,
+        1.72,
+        2.15
+      ],
+      "camera_target": [
+        0.0,
+        1.25,
+        -1.25
+      ],
+      "camera_end_target": [
+        0.0,
+        1.25,
+        -1.2
+      ],
+      "fov": 41.0,
+      "transition": "cut",
+      "duration": 4.2,
+      "lead_pause": 0.08,
+      "hold_tail": 0.25,
+      "narration": "By day three, the screen glowed brighter, and Daniel looked like a ghost.",
+      "caption": "By day three, the screen glowed brighter, and Daniel looked like a ghost.",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Energy drops slightly, quieter dry tone on 'looked like a ghost.'",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "sit_type",
+          "end_pose": "slump",
+          "expression": "tired",
+          "end_expression": "exhausted",
+          "position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "rotation_y": 3.14,
+          "end_rotation_y": 3.14,
+          "fatigue": 0.65,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "desk",
+          "type": "desk",
+          "position": [
+            0.0,
+            0.0,
+            -1.55
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -1.55
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "chair",
+          "type": "chair",
+          "position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "rotation_y": 3.14,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "pc",
+          "type": "gaming_pc",
+          "position": [
+            0.78,
+            0.82,
+            -1.55
+          ],
+          "end_position": [
+            0.78,
+            0.82,
+            -1.55
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "on",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "mon",
+          "type": "monitor",
+          "position": [
+            -0.08,
+            0.82,
+            -1.72
+          ],
+          "end_position": [
+            -0.08,
+            0.82,
+            -1.72
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "game",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "kb",
+          "type": "keyboard",
+          "position": [
+            -0.08,
+            0.82,
+            -1.28
+          ],
+          "end_position": [
+            -0.08,
+            0.82,
+            -1.28
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "can1",
+          "type": "energy_can",
+          "position": [
+            -0.62,
+            0.82,
+            -1.35
+          ],
+          "end_position": [
+            -0.62,
+            0.82,
+            -1.35
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "can2",
+          "type": "energy_can",
+          "position": [
+            -0.74,
+            0.82,
+            -1.52
+          ],
+          "end_position": [
+            -0.74,
+            0.82,
+            -1.52
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "mug",
+          "type": "mug",
+          "position": [
+            0.46,
+            0.82,
+            -1.48
+          ],
+          "end_position": [
+            0.46,
+            0.82,
+            -1.48
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "clock",
+          "type": "alarm_clock",
+          "position": [
+            -0.68,
+            0.82,
+            -1.78
+          ],
+          "end_position": [
+            -0.68,
+            0.82,
+            -1.78
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "04:17",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "ambience",
+          "asset": "room_tone_quiet",
+          "at": 0.0,
+          "gain_db": -22.0,
+          "duration": 4.2,
+          "loop": true,
+          "duck_under_speech": true,
+          "reason": "Quiet lonely night room tone during exhaustion"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.0,
+      "pc_power": true,
+      "screen_mode": "game",
+      "visual_note": ""
+    },
+    {
+      "index": 5,
+      "id": "shot_06_closeup_tired",
+      "beat": "exhaustion_hold",
+      "location": "bedroom",
+      "lighting": "night",
+      "shot_type": "closeup",
+      "camera_move": "hold",
+      "camera_pos": [
+        -0.04,
+        1.34,
+        -1.66
+      ],
+      "camera_end_pos": [
+        -0.02,
+        1.33,
+        -1.58
+      ],
+      "camera_target": [
+        0.0,
+        1.3,
+        -0.65
+      ],
+      "camera_end_target": [
+        0.0,
+        1.3,
+        -0.65
+      ],
+      "fov": 56.0,
+      "transition": "cut",
+      "duration": 4.0,
+      "lead_pause": 0.1,
+      "hold_tail": 0.65,
+      "narration": "His eyes burned. His hands shook. His brain quietly forgot what a bed was.",
+      "caption": "His eyes burned. His hands shook. His brain quietly forgot what a bed was.",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Measured, weary cadence with real space between phrases.",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "slump",
+          "end_pose": "slump",
+          "expression": "exhausted",
+          "end_expression": "glazed",
+          "position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "rotation_y": 3.14,
+          "end_rotation_y": 3.14,
+          "fatigue": 1.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "desk",
+          "type": "desk",
+          "position": [
+            0.0,
+            0.0,
+            -1.55
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -1.55
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "chair",
+          "type": "chair",
+          "position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -0.6
+          ],
+          "rotation_y": 3.14,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "pc",
+          "type": "gaming_pc",
+          "position": [
+            0.78,
+            0.82,
+            -1.55
+          ],
+          "end_position": [
+            0.78,
+            0.82,
+            -1.55
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "on",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "mon",
+          "type": "monitor",
+          "position": [
+            -0.08,
+            0.82,
+            -1.72
+          ],
+          "end_position": [
+            -0.08,
+            0.82,
+            -1.72
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "game",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "kb",
+          "type": "keyboard",
+          "position": [
+            -0.08,
+            0.82,
+            -1.28
+          ],
+          "end_position": [
+            -0.08,
+            0.82,
+            -1.28
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "clock",
+          "type": "alarm_clock",
+          "position": [
+            -0.68,
+            0.82,
+            -1.78
+          ],
+          "end_position": [
+            -0.68,
+            0.82,
+            -1.78
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "04:17",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "ambience",
+          "asset": "room_tone_quiet",
+          "at": 0.0,
+          "gain_db": -20.0,
+          "duration": 4.0,
+          "loop": true,
+          "duck_under_speech": true,
+          "reason": "Sustained quiet room hum under tired close-up"
+        },
+        {
+          "category": "impacts",
+          "asset": "desk_thud",
+          "at": 3.15,
+          "gain_db": -16.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Soft slump onto desk edge"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.0,
+      "pc_power": true,
+      "screen_mode": "game",
+      "visual_note": ""
+    },
+    {
+      "index": 6,
+      "id": "shot_07_door_approach",
+      "beat": "setup_twist",
+      "location": "dorm",
+      "lighting": "dusk",
+      "shot_type": "follow",
+      "camera_move": "follow",
+      "camera_pos": [
+        -1.75,
+        2.05,
+        3.6
+      ],
+      "camera_end_pos": [
+        -1.15,
+        1.92,
+        2.25
+      ],
+      "camera_target": [
+        0.0,
+        1.25,
+        -1.6
+      ],
+      "camera_end_target": [
+        0.15,
+        1.25,
+        -1.8
+      ],
+      "fov": 44.0,
+      "transition": "cut",
+      "duration": 3.9,
+      "lead_pause": 0.06,
+      "hold_tail": 0.4,
+      "narration": "Then Daniel dragged himself across the dorm and opened the door.",
+      "caption": "Then Daniel dragged himself across the dorm and opened the door.",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Hushed suspenseful build, slow down right before 'opened the door.'",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "stand_tired",
+          "end_pose": "open_door",
+          "expression": "exhausted",
+          "end_expression": "curious",
+          "position": [
+            -0.95,
+            0.0,
+            1.2
+          ],
+          "end_position": [
+            -0.15,
+            0.0,
+            -0.75
+          ],
+          "rotation_y": 2.75,
+          "end_rotation_y": 2.95,
+          "fatigue": 0.95,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "door_p",
+          "type": "door",
+          "position": [
+            0.0,
+            0.0,
+            -2.15
+          ],
+          "end_position": [
+            0.0,
+            0.0,
+            -2.15
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "footsteps",
+          "asset": "footsteps_wood",
+          "at": 0.35,
+          "gain_db": -16.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Slow tired steps toward the door"
+        },
+        {
+          "category": "doors",
+          "asset": "door_click",
+          "at": 2.65,
+          "gain_db": -10.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Door click right before the roommate reveal"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.72,
+      "pc_power": false,
+      "screen_mode": "game",
+      "visual_note": ""
+    },
+    {
+      "index": 7,
+      "id": "shot_08_twist_reveal",
+      "beat": "twist",
+      "location": "dorm",
+      "lighting": "dawn",
+      "shot_type": "two_shot",
+      "camera_move": "pan_right",
+      "camera_pos": [
+        -0.25,
+        2.38,
+        6.45
+      ],
+      "camera_end_pos": [
+        0.1,
+        2.22,
+        5.75
+      ],
+      "camera_target": [
+        0.05,
+        1.05,
+        -0.85
+      ],
+      "camera_end_target": [
+        0.15,
+        1.02,
+        -0.85
+      ],
+      "fov": 46.0,
+      "transition": "cut",
+      "duration": 4.2,
+      "lead_pause": 0.1,
+      "hold_tail": 0.45,
+      "narration": "His roommate was fast asleep. Wait\u2014why did he still have his sleep?",
+      "caption": "His roommate was fast asleep. Wait\u2014why did he still have his sleep?",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Surprise realization turning puzzled and funny.",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "shock",
+          "end_pose": "point",
+          "expression": "shocked",
+          "end_expression": "horrified",
+          "position": [
+            -1.15,
+            0.0,
+            -0.15
+          ],
+          "end_position": [
+            -1.15,
+            0.0,
+            -0.15
+          ],
+          "rotation_y": 1.15,
+          "end_rotation_y": 1.15,
+          "fatigue": 1.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        },
+        {
+          "id": "roommate",
+          "pose": "sleep",
+          "end_pose": "sleep",
+          "expression": "asleep",
+          "end_expression": "snoring",
+          "position": [
+            1.35,
+            0.0,
+            -0.78
+          ],
+          "end_position": [
+            1.35,
+            0.0,
+            -0.78
+          ],
+          "rotation_y": 0.0,
+          "end_rotation_y": 0.0,
+          "fatigue": 0.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "rm_bed",
+          "type": "bed",
+          "position": [
+            1.35,
+            0.0,
+            -1.0
+          ],
+          "end_position": [
+            1.35,
+            0.0,
+            -1.0
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "rm_lamp",
+          "type": "lamp",
+          "position": [
+            2.25,
+            0.0,
+            -1.6
+          ],
+          "end_position": [
+            2.25,
+            0.0,
+            -1.6
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "door_open",
+          "type": "door",
+          "position": [
+            -1.75,
+            0.0,
+            -2.15
+          ],
+          "end_position": [
+            -1.75,
+            0.0,
+            -2.15
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "cloth",
+          "asset": "cloth_rustle",
+          "at": 0.8,
+          "gain_db": -18.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Gentle blanket shift as roommate sleeps"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.9,
+      "door_end_open": 0.9,
+      "pc_power": false,
+      "screen_mode": "game",
+      "visual_note": ""
+    },
+    {
+      "index": 8,
+      "id": "shot_09_punchline_hold",
+      "beat": "punchline",
+      "location": "dorm",
+      "lighting": "dawn",
+      "shot_type": "closeup",
+      "camera_move": "hold",
+      "camera_pos": [
+        0.45,
+        1.72,
+        0.45
+      ],
+      "camera_end_pos": [
+        0.45,
+        1.72,
+        0.45
+      ],
+      "camera_target": [
+        -1.15,
+        1.54,
+        -0.15
+      ],
+      "camera_end_target": [
+        -1.15,
+        1.54,
+        -0.15
+      ],
+      "fov": 42.0,
+      "transition": "cut",
+      "duration": 2.9,
+      "lead_pause": 0.0,
+      "hold_tail": 0.8,
+      "narration": "",
+      "caption": "...",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Silent reaction hold \u2014 let the joke land.",
+      "is_silent_beat": true,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "slump",
+          "end_pose": "facepalm",
+          "expression": "deadpan",
+          "end_expression": "exhausted",
+          "position": [
+            -1.15,
+            0.0,
+            -0.15
+          ],
+          "end_position": [
+            -1.15,
+            0.0,
+            -0.15
+          ],
+          "rotation_y": 1.15,
+          "end_rotation_y": 1.15,
+          "fatigue": 1.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        },
+        {
+          "id": "roommate",
+          "pose": "sleep",
+          "end_pose": "sleep",
+          "expression": "snoring",
+          "end_expression": "snoring",
+          "position": [
+            1.35,
+            0.0,
+            -0.78
+          ],
+          "end_position": [
+            1.35,
+            0.0,
+            -0.78
+          ],
+          "rotation_y": 0.0,
+          "end_rotation_y": 0.0,
+          "fatigue": 0.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "rm_bed",
+          "type": "bed",
+          "position": [
+            1.35,
+            0.0,
+            -1.0
+          ],
+          "end_position": [
+            1.35,
+            0.0,
+            -1.0
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "silence",
+          "asset": "silence",
+          "at": 0.0,
+          "gain_db": -96.0,
+          "duration": 2.9,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Intentional silence hold for the punchline reaction"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.0,
+      "pc_power": false,
+      "screen_mode": "game",
+      "visual_note": ""
+    },
+    {
+      "index": 9,
+      "id": "shot_10_button",
+      "beat": "button",
+      "location": "dorm",
+      "lighting": "dawn",
+      "shot_type": "medium",
+      "camera_move": "dolly_out",
+      "camera_pos": [
+        0.05,
+        2.15,
+        5.65
+      ],
+      "camera_end_pos": [
+        0.1,
+        2.35,
+        6.45
+      ],
+      "camera_target": [
+        0.05,
+        1.05,
+        -0.85
+      ],
+      "camera_end_target": [
+        0.05,
+        1.08,
+        -0.85
+      ],
+      "fov": 46.0,
+      "transition": "cut",
+      "duration": 3.5,
+      "lead_pause": 0.08,
+      "hold_tail": 0.5,
+      "narration": "Turns out he never sold his sleep. He just bought the computer from Daniel.",
+      "caption": "Turns out he never sold his sleep. He just bought the computer from Daniel.",
+      "caption_chunks": [],
+      "speaker": "narrator",
+      "voice_direction": "Dry comedic closer, soft smile in the voice.",
+      "is_silent_beat": false,
+      "actors": [
+        {
+          "id": "daniel",
+          "pose": "facepalm",
+          "end_pose": "shrug",
+          "expression": "deadpan",
+          "end_expression": "exhausted",
+          "position": [
+            -1.15,
+            0.0,
+            -0.15
+          ],
+          "end_position": [
+            -1.15,
+            0.0,
+            -0.15
+          ],
+          "rotation_y": 1.15,
+          "end_rotation_y": 1.15,
+          "fatigue": 1.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        },
+        {
+          "id": "roommate",
+          "pose": "sleep",
+          "end_pose": "sleep",
+          "expression": "happy",
+          "end_expression": "asleep",
+          "position": [
+            1.35,
+            0.0,
+            -0.78
+          ],
+          "end_position": [
+            1.35,
+            0.0,
+            -0.78
+          ],
+          "rotation_y": 0.0,
+          "end_rotation_y": 0.0,
+          "fatigue": 0.0,
+          "holding": null,
+          "speaking": false,
+          "look_at": null
+        }
+      ],
+      "props": [
+        {
+          "id": "rm_bed",
+          "type": "bed",
+          "position": [
+            1.35,
+            0.0,
+            -1.0
+          ],
+          "end_position": [
+            1.35,
+            0.0,
+            -1.0
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "",
+          "color": "#8a99ad"
+        },
+        {
+          "id": "pc_stolen",
+          "type": "pc_box",
+          "position": [
+            0.22,
+            0.0,
+            -1.45
+          ],
+          "end_position": [
+            0.22,
+            0.0,
+            -1.45
+          ],
+          "rotation_y": 0.0,
+          "scale": 1.0,
+          "state": "default",
+          "label": "FOR LEO",
+          "color": "#8a99ad"
+        }
+      ],
+      "sfx": [
+        {
+          "category": "comedy",
+          "asset": "deadpan_tap",
+          "at": 2.9,
+          "gain_db": -15.0,
+          "duration": 0.0,
+          "loop": false,
+          "duck_under_speech": true,
+          "reason": "Restrained dry closing beat"
+        }
+      ],
+      "topic_tags": [],
+      "door_open": 0.0,
+      "door_end_open": 0.0,
+      "pc_power": false,
+      "screen_mode": "game",
+      "visual_note": ""
+    }
+  ],
+  "total_duration": 37.6
+}
