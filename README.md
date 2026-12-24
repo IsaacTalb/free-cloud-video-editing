@@ -62,7 +62,7 @@ The job ID is not secret; the script stays in D1 and the private Kaggle notebook
 
 ### Deploy from GitHub instead of your laptop
 
-Create the dedicated D1 database in Cloudflare first and copy its ID. Add repository Actions variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_ID`, and secrets `CLOUDFLARE_API_TOKEN` (scoped to the correct account, Worker scripts and D1 edit), `TELEGRAM_WEBHOOK_SECRET`, `GITHUB_TOKEN_FOR_DISPATCH` (the fine-grained Actions token), plus the secrets in step 4. Run **Deploy Cloudflare Worker** from Actions manually on main. This runs migrations only against the explicitly configured database and does not register the Telegram webhook automatically. Copy the verified Worker URL into `WORKER_URL`, then follow step 5. Never enable a paid plan for this workflow. Do not reuse a GP production D1 binding.
+Create the dedicated D1 database in Cloudflare first and copy its ID. Add repository Actions variables `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_ID`, and secrets `CLOUDFLARE_API_TOKEN` (scoped to the correct account, Worker scripts and D1 edit), `TELEGRAM_WEBHOOK_SECRET`, `DISPATCH_PAT` (the fine-grained Actions token), plus the secrets in step 4. Run **Deploy Cloudflare Worker** from Actions manually on main. This runs migrations only against the explicitly configured database and does not register the Telegram webhook automatically. Copy the verified Worker URL into `WORKER_URL`, then follow step 5. Never enable a paid plan for this workflow. Do not reuse a GP production D1 binding.
 
 ## Skill integration roadmap
 
