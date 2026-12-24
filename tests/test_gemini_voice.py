@@ -65,3 +65,11 @@ class GeminiTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError,"does not match"):
                 renderer.render(self.job,Path(tmp),voice_bundle={"tracks":[{"text":"wrong"}]})
+
+class ProfileRefreshTest(unittest.TestCase):
+    def test_latest_style_selected_with_existing_worker_payload(self):
+        claimed={"style":"paint","profile":{"preview":"old"},"id":"abcdef123456","kind":"script","prompt":"A robot buys a hat."}
+        actual=bridge.refresh_profile(claimed)
+        self.assertEqual(actual["profile"]["preview"],"cartoon")
+        self.assertEqual(actual["prompt"],claimed["prompt"])
+        self.assertEqual(claimed["profile"]["preview"],"old")

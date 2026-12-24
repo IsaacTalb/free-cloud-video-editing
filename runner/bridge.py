@@ -68,7 +68,15 @@ def verify(out,job_id):
     subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(file),"-f","null","-"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=180,check=True)
     return file,report
 
+def refresh_profile(job):
+    # Keep the approved style ID; take only the latest original renderer profile
+    # from the trusted checkout. A new renderer release needs no Worker redeploy.
+    profiles=json.loads((ROOT/"src/styles.json").read_text())
+    if job.get("style") not in profiles:raise StageFailure("The approved style is no longer available.")
+    return {**job,"profile":profiles[job["style"]]}
+
 def kaggle_render(job,folder,out):
+    job=refresh_profile(job)
     from kaggle.api.kaggle_api_extended import KaggleApi
     owner=setting("KAGGLE_OWNER")
     from runner.gemini_voice import prepare_tracks, VoiceError
