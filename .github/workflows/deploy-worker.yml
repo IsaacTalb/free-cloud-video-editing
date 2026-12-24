@@ -18,7 +18,7 @@ jobs:
       TELEGRAM_OWNER_ID: ${{ secrets.TELEGRAM_OWNER_ID }}
       TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
       RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
-      GITHUB_TOKEN_FOR_DISPATCH: ${{ secrets.GITHUB_TOKEN_FOR_DISPATCH }}
+      DISPATCH_PAT: ${{ secrets.DISPATCH_PAT }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,7 +29,7 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs';
-          const keys=['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_D1_ID','TELEGRAM_BOT_TOKEN','TELEGRAM_OWNER_ID','TELEGRAM_WEBHOOK_SECRET','RUNNER_SECRET','GITHUB_TOKEN_FOR_DISPATCH'];
+          const keys=['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID','CLOUDFLARE_D1_ID','TELEGRAM_BOT_TOKEN','TELEGRAM_OWNER_ID','TELEGRAM_WEBHOOK_SECRET','RUNNER_SECRET','DISPATCH_PAT'];
           if(keys.some(k=>!process.env[k]))throw Error('Missing one or more deployment settings');
           if(!/^[0-9a-f-]{36}$/.test(process.env.CLOUDFLARE_D1_ID))throw Error('Invalid D1 ID');
           const cfg=JSON.parse(fs.readFileSync('wrangler.jsonc','utf8'));
@@ -47,7 +47,7 @@ jobs:
           import fs from 'node:fs';
           const keys=['TELEGRAM_BOT_TOKEN','TELEGRAM_OWNER_ID','TELEGRAM_WEBHOOK_SECRET','RUNNER_SECRET'];
           const config=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
-          config.GITHUB_TOKEN=process.env.GITHUB_TOKEN_FOR_DISPATCH;
+          config.GITHUB_TOKEN=process.env.DISPATCH_PAT;
           fs.writeFileSync(process.argv[2],JSON.stringify(config),{mode:0o600});
           JS
           npx wrangler secret bulk "$secret_file" --config wrangler.deploy.json
