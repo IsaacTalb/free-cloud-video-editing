@@ -317,7 +317,8 @@ def kaggle_render(job, folder, out):
             reason = str(getattr(status, "failure_message", "") or "").lower()
             if any(x in reason for x in ("failed to resolve", "name resolution", "dependency download failed")):
                 raise StageFailure("Kaggle dependency download failed; attach the offline runtime pack")
-            raise StageFailure("Kaggle run failed; use Kaggle CLI kernels logs for this job")
+            from runner.kaggle_diagnostics import diagnose
+            raise StageFailure(diagnose(api, kernel))
         time.sleep(30)
     else:
         raise StageFailure("Kaggle timed out; inspect its private notebook")
