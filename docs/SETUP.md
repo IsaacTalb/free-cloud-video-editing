@@ -9,7 +9,9 @@ For new 3D studio runtime settings, see [README](../README.md).
 - `/new physics script Why a spinning top stays upright...` — exact script.
 - `/new paint scenes A chicken enters a courtroom.\nThe judge is a fox.` — put each narrated beat on a new line.
 - `/new noir idea A fictional detective discovers a missing painting` — local-model story idea, requires optional model configuration.
-- `/render <id>` — approve the draft and start rendering (required for every new job).
+- Tap **Render this draft** on the bot reply to explicitly approve just that draft.
+- `/renders` (or `/render` without an ID) — a paginated list of drafts and active jobs. Tap a named draft to queue it; active jobs open status. Each approval still respects the original limits.
+- `/render <id>` — manual alternative.
 - `/status` or `/status <id>` — current state.
 - `/cancel <id>` — cancel a draft or queued job; running Kaggle notebooks must be checked in Kaggle.
 
@@ -42,8 +44,8 @@ The job ID is not secret; the script stays in D1 and the private Kaggle notebook
    - Required narration: attach the private [KittenTTS 2 Nano English voice pack](KITTEN_TTS.md) and set `KAGGLE_KITTEN_DATASET`. No API key, no network narration, no voice fallback.
    - If Kaggle cannot access PyPI or install Chromium, attach a private [offline runtime dataset](OFFLINE_RUNTIME.md) using `KAGGLE_RUNTIME_DATASET`. No online package installation or extra token is required for studio rendering.
    - Optional idea mode: `KAGGLE_MODEL_DATASET` (owner/dataset-slug of an authorized model snapshot), `KAGGLE_MODEL_PATH` (absolute directory under /kaggle/input with model/tokenizer), `KAGGLE_GPU=true` only if your quota permits. Models load offline with trust_remote_code disabled. No weights or access tokens go into this public repo. The model needs a supported chat template and sufficient Kaggle memory. Review generated narration and factual claims.
-5. Register Telegram only after setup. From the repo, install requests into a virtual environment then run `python runner/setup_telegram.py https://YOUR-WORKER.workers.dev`. Enter the same Telegram token and webhook secret at the hidden prompts. The helper refuses to replace a different existing webhook unless explicitly requested, but cannot detect a bot already connected through polling. Confirm this is your dedicated video bot before registering. Check `/start` in your private bot.
-6. First acceptance (after runtime configuration): send `/new paint script A robot buys a hat. It asks for a raise.` -> approve with `/render <id>`. In Actions, inspect **Kaggle video relay**. In Kaggle verify the new notebook is private and completes. Receive the playable MP4 via Telegram, then check the final `/status`. If the Worker is configured but jobs stay queued, check the repository Actions token/workflow permission and cron. Do not retry a running or uncertain job blindly.
+5. Register Telegram only after setup. From the repo, install requests into a virtual environment then run `python runner/setup_telegram.py https://YOUR-WORKER.workers.dev`. Enter the same Telegram token and webhook secret at the hidden prompts. The helper refuses to replace a different existing webhook unless explicitly requested, but cannot detect a bot already connected through polling. Confirm this is your dedicated video bot before registering. Check `/start` in your private bot. The setup script enables message and callback updates. On existing bots, the Worker deploy verifies the matching webhook, enables inline callbacks without dropping pending updates, and updates the owner-only Telegram command menu.
+6. First acceptance (after runtime configuration): send `/new paint script A robot buys a hat. It asks for a raise.` -> tap **Render this draft**. In Actions, inspect **Kaggle video relay**. In Kaggle verify the new notebook is private and completes. Receive the playable MP4 via Telegram, then check the final `/status`. If the Worker is configured but jobs stay queued, check the repository Actions token/workflow permission and cron. Do not retry a running or uncertain job blindly.
 
 ### Deploy from GitHub instead of your laptop
 

@@ -24,7 +24,8 @@ def main():
     url=args.worker_url.rstrip("/")+"/telegram"
     old=call("getWebhookInfo").get("url")
     if old and old!=url and not args.replace_existing:raise SystemExit("Bot already has a different webhook. Check it before using --replace-existing.")
-    call("setWebhook",{"url":url,"secret_token":secret,"allowed_updates":["message"],"drop_pending_updates":False})
-    if call("getWebhookInfo").get("url")!=url:raise SystemExit("Webhook could not be verified.")
-    print("Webhook registered. Send /start to the bot from the configured private account.")
+    call("setWebhook",{"url":url,"secret_token":secret,"allowed_updates":["message","callback_query"],"drop_pending_updates":False})
+    info=call("getWebhookInfo")
+    if info.get("url")!=url or not {"message","callback_query"}.issubset(info.get("allowed_updates") or []):raise SystemExit("Webhook could not be verified.")
+    print("Webhook registered for messages and buttons. Send /start to the bot from the configured private account.")
 if __name__=="__main__":main()

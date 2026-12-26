@@ -26,3 +26,7 @@ An optional private runtime dataset packages Linux Python 3.13 wheels and Playwr
 ## Production narration change
 
 KittenTTS 2 Nano INT8 English is the only speech engine selected by the live Kaggle relay. Historical Gemini fixture code remains for local regression tests, but no Gemini secrets or configuration are passed to render Actions. The separate voice runtime pack uses open model files and wheels, not repository model weights. The release smoke workflow tests the male and female voices with local ONNX CPU inference; live Kaggle speech/render remains unverified.
+
+## Telegram render list
+
+Draft replies contain owner-only inline approval/cancel buttons. The paginated render list displays drafts and active jobs by script summary, supports one-tap approval, refresh and status, and preserves the same D1 limits and deduplication. Deploy verifies the existing webhook enables callback queries and registers a private command menu without replacing unrelated webhooks.

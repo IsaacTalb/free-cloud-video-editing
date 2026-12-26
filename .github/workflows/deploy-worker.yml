@@ -19,6 +19,7 @@ jobs:
       TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
       RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
       DISPATCH_PAT: ${{ secrets.DISPATCH_PAT }}
+      WORKER_URL: ${{ vars.WORKER_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,3 +52,6 @@ jobs:
           fs.writeFileSync(process.argv[2],JSON.stringify(config),{mode:0o600});
           JS
           npx wrangler secret bulk "$secret_file" --config wrangler.deploy.json
+
+      - name: Enable Telegram render buttons and update private commands
+        run: node runner/update_telegram.mjs

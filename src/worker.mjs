@@ -8,13 +8,31 @@ const safeEqual=(a,b)=>{
 };
 const db=(env,sql,...args)=>env.DB.prepare(sql).bind(...args);
 const configured=env=>['TELEGRAM_BOT_TOKEN','TELEGRAM_WEBHOOK_SECRET','TELEGRAM_OWNER_ID','RUNNER_SECRET','GITHUB_TOKEN'].every(k=>typeof env[k]==='string'&&env[k].length>0)&&/^\d+$/.test(env.TELEGRAM_OWNER_ID);
-async function say(env,text){
-  const res=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_OWNER_ID,text})
+async function telegramApi(env,method,data,{allowUnchanged=false}={}){
+  const res=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/'+method,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
   });
-  if(!res.ok||!(await res.json()).ok)throw Error('telegram reply failed');
+  const result=await res.json();
+  if(res.ok&&result.ok)return;
+  if(allowUnchanged&&res.status===400&&typeof result.description==='string'&&result.description.toLowerCase().includes('message is not modified'))return;
+  throw Error('telegram reply failed');
 }
-const BOT_VERSION='studio-menu-v3-kitten';
+const button=(text,callback_data)=>({text,callback_data});
+const listButton=()=>button('📋 Render list','list:0');
+const menu=()=>[[listButton(),button('📊 Status','recent')],[button('🎨 Styles','styles')]];
+const view=(text,rows=menu(),notice='')=>({text,rows,notice});
+const short=(text,max=48)=>{
+  const chars=Array.from(String(text||'').replace(/^\[voice:[^\]]+\]\s*/i,'').replace(/\s+/g,' ').trim());
+  return chars.slice(0,max).join('')+(chars.length>max?'…':'');
+};
+const privateChat=(chat,env)=>chat?.type==='private'&&String(chat.id)===env.TELEGRAM_OWNER_ID;
+async function say(env,result,messageId=null){
+  const body={chat_id:env.TELEGRAM_OWNER_ID,text:result.text,reply_markup:{inline_keyboard:result.rows}};
+  if(messageId!==null){
+    await telegramApi(env,'editMessageText',{...body,message_id:messageId},{allowUnchanged:true});
+  }else await telegramApi(env,'sendMessage',body);
+}
+const BOT_VERSION='studio-menu-v4-buttons';
 const styleList=()=>{
   const group=prefix=>Object.entries(styles).filter(([,s])=>s.tier.startsWith(prefix)).map(([id,s])=>id+' — '+s.label).join('\n');
   return '🎬 VIDEO STYLES\n\n3D & 2.5D • Three.js\n'+group('3D')+
@@ -32,11 +50,12 @@ const help=()=>[
   '/new physics idea <topic>',
   'Or send narration directly (defaults to paint).',
   'Voice: prefix your script with [voice:male] or [voice:female].',
-  '3. Approve: /render <job id>',
+  '3. Tap 🎬 Render on your draft, or open 📋 Render list.',
   '',
   '/style <id> — style details',
+  '/renders (or /render) — clickable draft and active render list',
   '/status [job id] — progress',
-  '/cancel <job id> — cancel a draft or queued job',
+  '/render <job id> and /cancel <job id> still work manually.',
   '',
   'Studio engine: 7 Three.js 3D/2.5D and 5 animated 2D styles, captions, narration and planned contextual sound effects. Offline KittenTTS 2 Nano speech (English; male/female choices). Idea mode needs an attached local model. Results are procedural renders; review before publishing.',
 ].join('\n');
@@ -62,46 +81,124 @@ async function dispatch(env){
   });
   if(!res.ok)throw Error('GitHub dispatch failed: '+res.status);
 }
+const PAGE_SIZE=5;
+const MAX_PAGE=999;
+const statusLine=j=>j.id+' • '+j.style+' • '+j.state+(j.detail?' • '+j.detail:'');
+const stateIcon=state=>({draft:'📝',queued:'⏳',running:'🎬',delivered:'✅',failed:'❌',needs_review:'⚠️',cancelled:'🚫'})[state]||'•';
+const jobLabel=j=>(styles[j.style]?.label||j.style)+' — '+short(j.prompt,38);
+function detailView(j,notice=''){
+  if(!j)return view('Job not found or expired.',[[listButton()]],notice||'Job not found.');
+  const rows=[];
+  if(j.state==='draft')rows.push([button('🎬 Render','render:'+j.id),button('✖ Cancel','cancel:'+j.id)]);
+  else if(j.state==='queued')rows.push([button('✖ Cancel queued job','cancel:'+j.id)]);
+  rows.push([button('🔄 Refresh status','status:'+j.id),listButton()]);
+  const text=stateIcon(j.state)+' '+statusLine(j)+'\n\n'+jobLabel(j);
+  return view((notice?notice+'\n\n':'')+text,rows,notice);
+}
+async function jobById(env,id){
+  return typeof id==='string'&&idPattern.test(id)?await db(env,'SELECT id,style,state,detail,prompt FROM jobs WHERE id=? AND chat_id=?',id,env.TELEGRAM_OWNER_ID).first():null;
+}
+async function renderList(env,requestedPage=0,notice=''){
+  const owner=env.TELEGRAM_OWNER_ID;
+  const where="chat_id=? AND state IN ('draft','queued','running')";
+  const count=(await db(env,'SELECT count(*) n FROM jobs WHERE '+where,owner).first()).n;
+  const pages=Math.max(1,Math.ceil(count/PAGE_SIZE)),page=Math.max(0,Math.min(requestedPage,pages-1,MAX_PAGE));
+  const {results}=await db(env,'SELECT id,style,state,prompt FROM jobs WHERE '+where+" ORDER BY CASE state WHEN 'draft' THEN 0 WHEN 'running' THEN 1 ELSE 2 END, created_at DESC,id DESC LIMIT ? OFFSET ?",owner,PAGE_SIZE,page*PAGE_SIZE).all();
+  const rows=results.map(j=>[j.state==='draft'?button('🎬 Render: '+jobLabel(j),'render:'+j.id+':'+page):button(stateIcon(j.state)+' '+jobLabel(j),'status:'+j.id)]);
+  const nav=[];
+  if(page>0)nav.push(button('‹ Previous','list:'+(page-1)));
+  if(page+1<pages&&page<MAX_PAGE)nav.push(button('Next ›','list:'+(page+1)));
+  if(nav.length)rows.push(nav);
+  rows.push([button('🔄 Refresh list','list:'+page),button('📊 Recent jobs','recent')]);
+  const detail=results.length?results.map(j=>stateIcon(j.state)+' '+j.state.toUpperCase()+' • '+jobLabel(j)).join('\n'):'No drafts or active renders. Send a script to create one.';
+  return view((notice?notice+'\n\n':'')+'📋 Render list • '+count+' drafts/active jobs • page '+(page+1)+'/'+pages+'\n\n'+detail+'\n\nTap a draft to approve that exact render. Tap active jobs for status.',rows,notice);
+}
+async function recentJobs(env){
+  const {results}=await db(env,'SELECT id,style,state,detail,prompt FROM jobs WHERE chat_id=? ORDER BY created_at DESC,id DESC LIMIT 6',env.TELEGRAM_OWNER_ID).all();
+  return view(results.length?results.map(statusLine).join('\n'):'No jobs yet.',[...results.map(j=>[button(stateIcon(j.state)+' '+jobLabel(j),'status:'+j.id)]),[listButton()]]);
+}
+async function approve(env,id,t){
+  if(typeof id!=='string'||!idPattern.test(id))return 'Job not found.';
+  const changed=await db(env,`UPDATE jobs SET state='queued',updated_at=? WHERE id=? AND chat_id=? AND state='draft'
+      AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running'))<3
+      AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running','delivered','failed','needs_review') AND updated_at>=?)<6 RETURNING id`,t,id,env.TELEGRAM_OWNER_ID,t-86400).first();
+  return changed?'': 'Not queued. Check the job state or 3-active / 6-per-day limits.';
+}
+async function cancelJob(env,id,t){
+  const j=typeof id==='string'&&idPattern.test(id)&&await db(env,"UPDATE jobs SET state='cancelled',updated_at=? WHERE id=? AND chat_id=? AND state IN ('draft','queued') RETURNING id",t,id,env.TELEGRAM_OWNER_ID).first();
+  return j?'Cancelled '+id+'.':'Cannot cancel (not found or already running).';
+}
+async function runAction(env,ctx,input,t){
+  if(input.kind==='list')return renderList(env,input.page);
+  if(input.kind==='recent')return recentJobs(env);
+  if(input.kind==='styles')return view(styleList());
+  if(input.kind==='status')return detailView(await jobById(env,input.id));
+  if(input.kind==='render'){
+    const error=await approve(env,input.id,t);
+    if(!error)ctx.waitUntil(dispatch(env).catch(()=>{}));
+    const notice=error||'Queued '+input.id+'. Your 9:16 studio render is waiting.';
+    return input.page!==undefined?renderList(env,input.page,notice):detailView(await jobById(env,input.id),notice);
+  }
+  if(input.kind==='cancel'){const notice=await cancelJob(env,input.id,t);return detailView(await jobById(env,input.id),notice);}
+  return view(help());
+}
+function callbackAction(data){
+  if(data==='recent'||data==='styles')return {kind:data};
+  const list=data.match(/^list:(0|[1-9]\d{0,2})$/);
+  if(list)return {kind:'list',page:Number(list[1])};
+  const action=data.match(/^(render|status|cancel):([a-f0-9]{12})(?::(0|[1-9]\d{0,2}))?$/);
+  if(!action||action[3]!==undefined&&action[1]!=='render')return null;
+  return {kind:action[1],id:action[2],...(action[3]!==undefined?{page:Number(action[3])}:{})};
+}
 async function telegram(req,env,ctx){
   if(!safeEqual(req.headers.get('X-Telegram-Bot-Api-Secret-Token'),env.TELEGRAM_WEBHOOK_SECRET))return json({error:'unauthorized'},401);
-  const update=await req.json(), m=update.message;
-  if(!m||m.chat?.type!=='private'||String(m.chat.id)!==env.TELEGRAM_OWNER_ID||String(m.from?.id)!==env.TELEGRAM_OWNER_ID||typeof m.text!=='string'||!Number.isSafeInteger(update.update_id))return json({ok:true});
+  const update=await req.json(),m=update.message,c=update.callback_query;
+  if(!Number.isSafeInteger(update.update_id))return json({ok:true});
+  const validMessage=m&&privateChat(m.chat,env)&&String(m.from?.id)===env.TELEGRAM_OWNER_ID&&typeof m.text==='string';
+  const validCallback=c&&privateChat(c.message?.chat,env)&&String(c.from?.id)===env.TELEGRAM_OWNER_ID
+    &&Number.isSafeInteger(c.message?.message_id)&&typeof c.id==='string'&&c.id.length<=128&&typeof c.data==='string'&&c.data.length<=64;
+  if(!validMessage&&!validCallback)return json({ok:true});
   const t=now();
   const seen=await db(env,'INSERT OR IGNORE INTO updates VALUES (?,?) RETURNING id',update.update_id,t).first();
-  if(!seen)return json({ok:true});
-  const input=m.text.trim();let reply=help(), enqueue=false;
-  if(input==='/styles')reply=styleList();
-  else if(input.startsWith('/style '))reply=describeStyle(input.slice(7).trim().toLowerCase());
-  else if(input==='/start'||input==='/help')reply=help();
-  else if(input==='/status'){
-    const {results}=await db(env,'SELECT id,style,state,detail FROM jobs ORDER BY created_at DESC LIMIT 6').all();
-    reply=results.map(j=>j.id+' • '+j.style+' • '+j.state+(j.detail?' • '+j.detail:'')).join('\n')||'No jobs yet.';
-  }else if(input.startsWith('/status ')){
-    const id=input.slice(8).trim();
-    const j=idPattern.test(id)&&await db(env,'SELECT id,style,state,detail FROM jobs WHERE id=?',id).first();
-    reply=j?j.id+' • '+j.style+' • '+j.state+(j.detail?' • '+j.detail:''):'Job not found.';
-  }else if(input.startsWith('/render ')){
-    const id=input.slice(8).trim();
-    const changed=idPattern.test(id)&&await db(env,`UPDATE jobs SET state='queued',updated_at=? WHERE id=? AND state='draft'
-      AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running'))<3
-      AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running','delivered','failed','needs_review') AND updated_at>=?)<6 RETURNING id`,t,id,t-86400).first();
-    if(changed){reply='Queued '+id+'. Your 9:16 studio render is waiting. Results depend on the configured render and voice engines. Use /status '+id;enqueue=true;}
-    else reply='Not queued. Check the job ID/state and the 3-active / 6-per-day limits.';
-  }else if(input.startsWith('/cancel ')){
-    const id=input.slice(8).trim();
-    const j=idPattern.test(id)&&await db(env,"UPDATE jobs SET state='cancelled',updated_at=? WHERE id=? AND state IN ('draft','queued') RETURNING id",t,id).first();
-    reply=j?'Cancelled '+id:'Cannot cancel (not found or already running).';
-  }else{
+  if(!seen){
+    if(validCallback)await telegramApi(env,'answerCallbackQuery',{callback_query_id:c.id}).catch(()=>{});
+    return json({ok:true});
+  }
+  if(validCallback){
+    const action=callbackAction(c.data);
+    if(!action){
+      await telegramApi(env,'answerCallbackQuery',{callback_query_id:c.id,text:'This button is no longer valid.'}).catch(()=>{});
+      return json({ok:true});
+    }
+    let result;
+    try{result=await runAction(env,ctx,action,t);}
+    catch{
+      await telegramApi(env,'answerCallbackQuery',{callback_query_id:c.id,text:'Could not update this job. Check its status.'}).catch(()=>{});
+      return json({ok:true});
+    }
+    await telegramApi(env,'answerCallbackQuery',{callback_query_id:c.id,...(result.notice?{text:short(result.notice,180)}:{})}).catch(()=>{});
+    // Edit the original bot message; a stale button cannot cause another render.
+    await say(env,result,c.message.message_id);
+    return json({ok:true});
+  }
+  const input=m.text.trim();let result=view(help());
+  if(input==='/styles')result=await runAction(env,ctx,{kind:'styles'},t);
+  else if(input.startsWith('/style '))result=view(describeStyle(input.slice(7).trim().toLowerCase()));
+  else if(input==='/status')result=await runAction(env,ctx,{kind:'recent'},t);
+  else if(['/renders','/render','/renderlist','/queue'].includes(input))result=await runAction(env,ctx,{kind:'list',page:0},t);
+  else if(/^\/(status|render|cancel) /.test(input)){
+    const [command,...tail]=input.split(' ');
+    result=await runAction(env,ctx,{kind:command.slice(1),id:tail.join(' ').trim()},t);
+  }else if(input!=='/start'&&input!=='/help'){
     const match=input.match(/^\/new\s+(\S+)\s+(script|idea|scenes)\s+([\s\S]+)$/)||(!input.startsWith('/')&&input?[input,'paint','script',input]:null);
     if(match&&Object.hasOwn(styles,match[1])&&match[3].length<=2800){
       const [,style,kind,prompt]=match,id=crypto.randomUUID().replaceAll('-','').slice(0,12);
       await db(env,"INSERT INTO jobs(id,chat_id,style,kind,prompt,state,created_at,updated_at) VALUES (?,?,?,?,?,'draft',?,?)",id,env.TELEGRAM_OWNER_ID,style,kind,prompt,t,t).run();
-      reply='Draft '+id+'\n'+styles[style].label+' • '+styles[style].tier+' • 9:16 • target '+styles[style].seconds+'s (actual duration may differ)\n'+styles[style].direction+'\n\n'+prompt.slice(0,450)+'\n\nApprove studio render: /render '+id;
+      result=view('Draft '+id+'\n'+styles[style].label+' • '+styles[style].tier+' • 9:16 • target '+styles[style].seconds+'s (actual duration may differ)\n'+styles[style].direction+'\n\n'+prompt.slice(0,450)+'\n\nApprove studio render by tapping 🎬 Render below.',[[button('🎬 Render this draft','render:'+id),button('✖ Cancel','cancel:'+id)],[listButton()]]);
     }
   }
-  if(enqueue)ctx.waitUntil(dispatch(env).catch(()=>{}));
   // The mutation is durable before replying. Do not retrigger work if Telegram retries.
-  await say(env,reply);
+  await say(env,result);
   return json({ok:true});
 }
 async function runner(req,env,path){

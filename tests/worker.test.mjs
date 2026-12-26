@@ -57,6 +57,8 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   assert.match(help,/5 animated 2D/);
   assert.match(help,/KittenTTS 2 Nano/);
   assert.match(help,/voice:female/);
+  assert.match(help,/Render list/);
+  assert.equal(calls.at(-1).body.reply_markup.inline_keyboard[0][0].callback_data,'list:0');
   assert.doesNotMatch(help,/Gemini/);
   await msg(10,'/styles');
   const list=calls.at(-1).body.text;
@@ -68,5 +70,112 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   assert.match(calls.at(-1).body.text,/Unknown style/);
   assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,before);
   const health=await (await worker.fetch(new Request('https://test/health'),env,ctx)).json();
-  assert.equal(health.bot_version,'studio-menu-v3-kitten');
+  assert.equal(health.bot_version,'studio-menu-v4-buttons');
+});
+
+async function callback(id,data,{sender=owner,chat=owner,type='private',secret='hook',messageId=100}={}){
+  const r=await worker.fetch(new Request('https://test/telegram',{method:'POST',
+    headers:{'X-Telegram-Bot-Api-Secret-Token':secret},body:JSON.stringify({
+    update_id:id,callback_query:{id:'cb'+id,from:{id:Number(sender)},message:{chat:{id:Number(chat),type},message_id:messageId},data}
+  })}),env,ctx);
+  await Promise.all(pending.splice(0));return r;
+}
+const latestDraft=()=>db.prepare("SELECT id,prompt FROM jobs WHERE state='draft' ORDER BY rowid DESC LIMIT 1").get();
+const stateOf=id=>db.prepare('SELECT state FROM jobs WHERE id=?').get(id).state;
+const dispatchCount=()=>calls.filter(c=>c.url.includes('github.com')).length;
+test('draft buttons and list allow choosing the exact script without typing an ID',async()=>{
+  const before=dispatchCount();
+  await msg(100,'/new blocky script [voice:female] A red robot buys a hat.');
+  const first=latestDraft().id;
+  assert.equal(calls.at(-1).body.reply_markup.inline_keyboard[0][0].callback_data,'render:'+first);
+  await msg(101,'/new paint script A blue fish drives to school.');
+  const second=latestDraft().id;
+  await msg(102,'/render');
+  const list=calls.at(-1).body;
+  assert.match(list.text,/Render list/);
+  const choices=list.reply_markup.inline_keyboard.flat();
+  const choice=choices.find(b=>b.callback_data==='render:'+second+':0');
+  assert.ok(choice);
+  assert.match(choice.text,/blue fish/);
+  assert.ok(choices.some(b=>b.callback_data==='render:'+first+':0'));
+  assert.equal(dispatchCount(),before);
+  await callback(103,choice.callback_data);
+  assert.equal(stateOf(second),'queued');
+  assert.equal(stateOf(first),'draft');
+  assert.equal(dispatchCount(),before+1);
+  const ack=calls.find(c=>c.url.endsWith('/answerCallbackQuery')&&c.body.callback_query_id==='cb103');
+  assert.match(ack.body.text,/Queued/);
+  const edited=calls.at(-1);
+  assert.ok(edited.url.endsWith('/editMessageText'));
+  assert.match(edited.body.text,/Render list/);
+  assert.ok(edited.body.reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='render:'+first+':0'));
+  await callback(103,choice.callback_data);
+  await callback(104,choice.callback_data); // stale keyboard with a new Telegram update
+  assert.equal(dispatchCount(),before+1);
+  await callback(105,'cancel:'+second);
+  assert.equal(stateOf(second),'cancelled');
+  await callback(106,'cancel:'+first);
+  assert.equal(stateOf(first),'cancelled');
+});
+test('reject forged, group and unauthorized callbacks; only valid owner buttons mutate',async()=>{
+  await msg(110,'/new blocky script A character waves.');
+  const id=latestDraft().id;
+  const start=dispatchCount();
+  const before=calls.length;
+  await callback(111,'render:'+id,{sender:'444'});
+  await callback(112,'render:'+id,{chat:'444'});
+  await callback(113,'render:'+id,{type:'group'});
+  assert.equal((await callback(114,'render:'+id,{secret:'wrong'})).status,401);
+  assert.equal(calls.length,before);
+  await callback(115,'render:'+id+':0:extra');
+  assert.match(calls.at(-1).body.text,/no longer valid/);
+  assert.equal(stateOf(id),'draft');
+  assert.equal(dispatchCount(),start);
+  await callback(116,'status:'+id);
+  assert.match(calls.at(-1).body.text,/draft/);
+  await callback(117,'cancel:'+id);
+  assert.equal(stateOf(id),'cancelled');
+});
+test('pagination exposes drafts beyond first page; queued list does not bypass quotas',async()=>{
+  const ids=[];
+  for(let i=0;i<7;i++){await msg(120+i,'/new paint script Fixture draft '+i+'.');ids.push(latestDraft().id);}
+  const before=dispatchCount();
+  await msg(127,'/renders');
+  const first=calls.at(-1).body;
+  assert.match(first.text,/page 1\/2/);
+  assert.ok(first.reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='list:1'));
+  await callback(128,'list:1');
+  const second=calls.at(-1).body;
+  assert.match(second.text,/page 2\/2/);
+  const target=second.reply_markup.inline_keyboard.flat().find(b=>b.callback_data.startsWith('render:'));
+  assert.ok(target);
+  assert.equal(dispatchCount(),before);
+  const targetId=target.callback_data.split(':')[1];
+  await callback(129,target.callback_data);
+  assert.equal(stateOf(targetId),'queued');
+  for(const id of ids)if(id!==targetId)assert.equal(stateOf(id),'draft');
+  await callback(130,'cancel:'+targetId);
+  assert.equal(stateOf(targetId),'cancelled');
+});
+
+test('the fourth active render is rejected through buttons and daily cap still applies',async()=>{
+  const ids=[];
+  for(let i=0;i<4;i++){
+    await msg(140+i,'/new blocky script Limit test '+i);
+    ids.push(latestDraft().id);
+  }
+  for(let i=0;i<4;i++)await callback(150+i,'render:'+ids[i]);
+  assert.deepEqual(ids.map(stateOf),['queued','queued','queued','draft']);
+  assert.match(calls.at(-1).body.text,/3-active \/ 6-per-day/);
+  for(let i=0;i<3;i++)await callback(160+i,'cancel:'+ids[i]);
+  // Six already-accepted recent records (including the first delivered fixture).
+  for(let i=0;i<5;i++){
+    const id=(i+1).toString(16).padStart(12,'0');
+    db.prepare("INSERT INTO jobs(id,chat_id,style,kind,prompt,state,created_at,updated_at) VALUES (?,?,?,?,?,'delivered',?,?)")
+      .run(id,owner,'paint','script','Fixture only',Math.floor(Date.now()/1000),Math.floor(Date.now()/1000));
+  }
+  const before=dispatchCount();
+  await callback(164,'render:'+ids[3]);
+  assert.equal(stateOf(ids[3]),'draft');
+  assert.equal(dispatchCount(),before);
 });

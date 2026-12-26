@@ -1,6 +1,6 @@
 # Free cloud video editing · Three.js 3D & procedural Short studio
 
-A private, single-creator Telegram → Cloudflare Worker → GitHub Actions → **private Kaggle** video studio. Send a story or scene list in Telegram, review the draft, and explicitly approve it with `/render <id>`. The relay packages the offline Three.js studio bundle, runs a private Kaggle kernel, validates the MP4 and retrieves review artifacts, then sends the result privately to the owner chat.
+A private, single-creator Telegram → Cloudflare Worker → GitHub Actions → **private Kaggle** video studio. Send a story or scene list in Telegram, review the draft, and explicitly approve it by tapping **Render this draft** or selecting it from **Render list**. Manual `/render <id>` remains supported. The relay packages the offline Three.js studio bundle, runs a private Kaggle kernel, validates the MP4 and retrieves review artifacts, then sends the result privately to the owner chat.
 
 ```
 Telegram -> Cloudflare Worker (D1 draft/approved job)
@@ -71,7 +71,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 ### Existing bot upgrade
 
-Set `RENDER_ENGINE=studio`, `RENDER_QUALITY=draft`, your existing `KAGGLE_RUNTIME_DATASET`, and the new `KAGGLE_KITTEN_DATASET` (see [Kitten voice setup](docs/KITTEN_TTS.md)). Existing Gemini settings are no longer read by the live relay; no speech API key is needed. No Worker redeployment is required for rendering, only for refreshing menu text. Submit a fresh approved job.
+Set `RENDER_ENGINE=studio`, `RENDER_QUALITY=draft`, your existing `KAGGLE_RUNTIME_DATASET`, and the new `KAGGLE_KITTEN_DATASET` (see [Kitten voice setup](docs/KITTEN_TTS.md)). Existing Gemini settings are no longer read by the live relay; no speech API key is needed. No Worker redeployment is required for voice rendering changes. Deploy the Worker when updating Telegram menus/webhook callbacks. Submit a fresh approved job.
 
 This is still a procedural director, not semantic AI character animation: unseen subjects are limited by the reusable original asset library. 3D maps, physics and mechanisms are schematic, not factual geography or validated simulation. Captions are estimated, not verified word-by-word.
 
