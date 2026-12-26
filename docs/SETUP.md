@@ -6,6 +6,7 @@ For new 3D studio runtime settings, see [README](../README.md).
 
 - Send plain narration directly (defaults to paint comedy).
 - `/styles` — list all 12 creative briefs.
+- `/new blocky [voice:male] Your story here.` — shorter script command; the `script` keyword is optional.
 - `/new physics script Why a spinning top stays upright...` — exact script.
 - `/new paint scenes A chicken enters a courtroom.\nThe judge is a fox.` — put each narrated beat on a new line.
 - `/new noir idea A fictional detective discovers a missing painting` — local-model story idea, requires optional model configuration.

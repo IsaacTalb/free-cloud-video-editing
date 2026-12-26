@@ -32,7 +32,7 @@ async function say(env,result,messageId=null){
     await telegramApi(env,'editMessageText',{...body,message_id:messageId},{allowUnchanged:true});
   }else await telegramApi(env,'sendMessage',body);
 }
-const BOT_VERSION='studio-menu-v4-buttons';
+const BOT_VERSION='studio-menu-v5-short-drafts';
 const styleList=()=>{
   const group=prefix=>Object.entries(styles).filter(([,s])=>s.tier.startsWith(prefix)).map(([id,s])=>id+' — '+s.label).join('\n');
   return '🎬 VIDEO STYLES\n\n3D & 2.5D • Three.js\n'+group('3D')+
@@ -45,11 +45,12 @@ const help=()=>[
   '',
   '1. Choose your style: /styles',
   '2. Create a draft:',
-  '/new blocky script <your story>',
+  '/new blocky [voice:male] <your story>',
+  '/new blocky script <your story> (also works)',
   '/new whiteboard scenes <one narrated scene per line>',
   '/new physics idea <topic>',
   'Or send narration directly (defaults to paint).',
-  'Voice: prefix your script with [voice:male] or [voice:female].',
+  'Voice: [voice:male] or [voice:female]. Script mode is optional.',
   '3. Tap 🎬 Render on your draft, or open 📋 Render list.',
   '',
   '/style <id> — style details',
@@ -63,7 +64,7 @@ const describeStyle=id=>{
   if(!Object.hasOwn(styles,id))return 'Unknown style. Send /styles for available choices.';
   const s=styles[id];
   return '🎨 '+s.label+' ('+id+')\n'+s.tier+' • 9:16 • target '+s.seconds+'s\n'+s.direction+
-    '\n\nTry: /new '+id+' script <your narration>\nOr: /new '+id+' scenes <one narrated scene per line>';
+    '\n\nTry: /new '+id+' [voice:male] <your narration>\nOr: /new '+id+' script <your narration>\nFor scene lists: /new '+id+' scenes <one narrated scene per line>';
 };
 async function dispatch(env){
   // A conditional D1 update is the dispatch throttle, including webhook redeliveries.
@@ -110,7 +111,7 @@ async function renderList(env,requestedPage=0,notice=''){
   if(page+1<pages&&page<MAX_PAGE)nav.push(button('Next ›','list:'+(page+1)));
   if(nav.length)rows.push(nav);
   rows.push([button('🔄 Refresh list','list:'+page),button('📊 Recent jobs','recent')]);
-  const detail=results.length?results.map(j=>stateIcon(j.state)+' '+j.state.toUpperCase()+' • '+jobLabel(j)).join('\n'):'No drafts or active renders. Send a script to create one.';
+  const detail=results.length?results.map(j=>stateIcon(j.state)+' '+j.state.toUpperCase()+' • '+jobLabel(j)).join('\n'):'No drafts or active renders yet. Create one with:\n/new blocky [voice:male] Your story here.\nThen tap Render this draft or return to this list.';
   return view((notice?notice+'\n\n':'')+'📋 Render list • '+count+' drafts/active jobs • page '+(page+1)+'/'+pages+'\n\n'+detail+'\n\nTap a draft to approve that exact render. Tap active jobs for status.',rows,notice);
 }
 async function recentJobs(env){
@@ -149,6 +150,27 @@ function callbackAction(data){
   const action=data.match(/^(render|status|cancel):([a-f0-9]{12})(?::(0|[1-9]\d{0,2}))?$/);
   if(!action||action[3]!==undefined&&action[1]!=='render')return null;
   return {kind:action[1],id:action[2],...(action[3]!==undefined?{page:Number(action[3])}:{})};
+}
+const supportedVoices=new Set(['male','female','danny','max','otis','vincent','grace','eleanor','martha','serena','iris','edith']);
+function parseDraft(input){
+  let style='paint',kind='script',prompt=input;
+  if(/^\/new(?:\s|$)/i.test(input)){
+    const command=input.match(/^\/new\s+(\S+)(?:\s+([\s\S]*))?$/i);
+    if(!command)return {error:'Choose a style and add your story. Example: /new blocky [voice:male] A robot finds a book.'};
+    style=command[1].toLowerCase();
+    if(!Object.hasOwn(styles,style))return {error:'Unknown style. Tap 🎨 Styles or send /styles to choose one.'};
+    prompt=(command[2]||'').trim();
+    const mode=prompt.match(/^(script|idea|scenes)(?:\s+([\s\S]*))?$/i);
+    if(mode){kind=mode[1].toLowerCase();prompt=(mode[2]||'').trim();}
+  }else if(!input||input.startsWith('/'))return null;
+  if(!prompt)return {error:'Your draft is missing narration. Example: /new '+style+' [voice:male] A robot finds a book.'};
+  if(/^\[voice:/i.test(prompt)){
+    const voice=prompt.match(/^\[voice:([^\]]+)\]\s*/i);
+    if(!voice||!supportedVoices.has(voice[1].trim().toLowerCase()))return {error:'Unsupported voice. Use [voice:male], [voice:female] or a named Kitten voice.'};
+    if(!prompt.slice(voice[0].length).trim())return {error:'Add your story after the voice choice. No draft was created.'};
+  }
+  if(prompt.length>2800)return {error:'Your story is too long (maximum 2,800 characters). Shorten it and resend; no draft was created.'};
+  return {style,kind,prompt};
 }
 async function telegram(req,env,ctx){
   if(!safeEqual(req.headers.get('X-Telegram-Bot-Api-Secret-Token'),env.TELEGRAM_WEBHOOK_SECRET))return json({error:'unauthorized'},401);
@@ -190,9 +212,10 @@ async function telegram(req,env,ctx){
     const [command,...tail]=input.split(' ');
     result=await runAction(env,ctx,{kind:command.slice(1),id:tail.join(' ').trim()},t);
   }else if(input!=='/start'&&input!=='/help'){
-    const match=input.match(/^\/new\s+(\S+)\s+(script|idea|scenes)\s+([\s\S]+)$/)||(!input.startsWith('/')&&input?[input,'paint','script',input]:null);
-    if(match&&Object.hasOwn(styles,match[1])&&match[3].length<=2800){
-      const [,style,kind,prompt]=match,id=crypto.randomUUID().replaceAll('-','').slice(0,12);
+    const draft=parseDraft(input);
+    if(draft?.error)result=view(draft.error);
+    else if(draft){
+      const {style,kind,prompt}=draft,id=crypto.randomUUID().replaceAll('-','').slice(0,12);
       await db(env,"INSERT INTO jobs(id,chat_id,style,kind,prompt,state,created_at,updated_at) VALUES (?,?,?,?,?,'draft',?,?)",id,env.TELEGRAM_OWNER_ID,style,kind,prompt,t,t).run();
       result=view('Draft '+id+'\n'+styles[style].label+' • '+styles[style].tier+' • 9:16 • target '+styles[style].seconds+'s (actual duration may differ)\n'+styles[style].direction+'\n\n'+prompt.slice(0,450)+'\n\nApprove studio render by tapping 🎬 Render below.',[[button('🎬 Render this draft','render:'+id),button('✖ Cancel','cancel:'+id)],[listButton()]]);
     }

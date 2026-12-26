@@ -1,6 +1,6 @@
 # Free cloud video editing · Three.js 3D & procedural Short studio
 
-A private, single-creator Telegram → Cloudflare Worker → GitHub Actions → **private Kaggle** video studio. Send a story or scene list in Telegram, review the draft, and explicitly approve it by tapping **Render this draft** or selecting it from **Render list**. Manual `/render <id>` remains supported. The relay packages the offline Three.js studio bundle, runs a private Kaggle kernel, validates the MP4 and retrieves review artifacts, then sends the result privately to the owner chat.
+A private, single-creator Telegram → Cloudflare Worker → GitHub Actions → **private Kaggle** video studio. Send a story or scene list in Telegram, review the draft, and explicitly approve it by tapping **Render this draft** or selecting it from **Render list**. Create a draft with `/new blocky [voice:male] Your story` (the `script` keyword is optional), or use explicit `script`, `scenes`, or `idea` mode. Manual `/render <id>` remains supported. The relay packages the offline Three.js studio bundle, runs a private Kaggle kernel, validates the MP4 and retrieves review artifacts, then sends the result privately to the owner chat.
 
 ```
 Telegram -> Cloudflare Worker (D1 draft/approved job)

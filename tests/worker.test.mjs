@@ -70,7 +70,7 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   assert.match(calls.at(-1).body.text,/Unknown style/);
   assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,before);
   const health=await (await worker.fetch(new Request('https://test/health'),env,ctx)).json();
-  assert.equal(health.bot_version,'studio-menu-v4-buttons');
+  assert.equal(health.bot_version,'studio-menu-v5-short-drafts');
 });
 
 async function callback(id,data,{sender=owner,chat=owner,type='private',secret='hook',messageId=100}={}){
@@ -178,4 +178,50 @@ test('the fourth active render is rejected through buttons and daily cap still a
   await callback(164,'render:'+ids[3]);
   assert.equal(stateOf(ids[3]),'draft');
   assert.equal(dispatchCount(),before);
+});
+
+
+test('short multiline voice command creates a real draft and can be rendered from the list',async()=>{
+  // Isolated fixture rows, no external render or provider calls.
+  db.exec('DELETE FROM jobs');
+  const story='[voice:male] In this village, hats could talk.\n\nA student bought a red hat.\n\nIt wouldn’t stop singing.';
+  const before=dispatchCount();
+  await msg(200,'/new blocky '+story);
+  const draft=latestDraft();
+  assert.equal(draft.prompt,story);
+  const row=db.prepare('SELECT style,kind,state FROM jobs WHERE id=?').get(draft.id);
+  assert.equal(row.style,'blocky');assert.equal(row.kind,'script');assert.equal(row.state,'draft');
+  assert.ok(calls.at(-1).body.reply_markup.inline_keyboard.flat().some(b=>b.callback_data==='render:'+draft.id));
+  await callback(201,'list:0');
+  assert.match(calls.at(-1).body.text,/1 drafts\/active jobs/);
+  const chosen=calls.at(-1).body.reply_markup.inline_keyboard.flat().find(b=>b.callback_data==='render:'+draft.id+':0');
+  assert.ok(chosen);assert.match(chosen.text,/In this village/);
+  assert.equal(dispatchCount(),before);
+  await callback(202,chosen.callback_data);
+  assert.equal(stateOf(draft.id),'queued');assert.equal(dispatchCount(),before+1);
+  await callback(203,chosen.callback_data);
+  assert.equal(dispatchCount(),before+1);
+  const claim=await (await runner('claim',{id:draft.id})).json();
+  assert.equal(claim.job.prompt,story);
+  assert.equal(claim.job.kind,'script');
+});
+test('short commands preserve script defaults and explicit modes; invalid drafts explain the issue',async()=>{
+  db.exec('DELETE FROM jobs');
+  for(const [i,text,style,kind,prompt] of [
+    [210,'/new BLOCKY [voice:Grace] A fish yawns.','blocky','script','[voice:Grace] A fish yawns.'],
+    [211,'/new paint A blue hat.','paint','script','A blue hat.'],
+    [212,'/new noir idea A lost key','noir','idea','A lost key'],
+    [213,'/new whiteboard scenes One.\nTwo.','whiteboard','scenes','One.\nTwo.'],
+    [214,'/new blocky script [voice:female] The end.','blocky','script','[voice:female] The end.'],
+    [215,'[voice:Max] A plain story.','paint','script','[voice:Max] A plain story.'],
+  ]){
+    await msg(i,text);const row=db.prepare('SELECT style,kind,prompt FROM jobs ORDER BY rowid DESC LIMIT 1').get();
+    assert.deepEqual({...row},{style,kind,prompt});
+  }
+  const count=db.prepare('SELECT count(*) n FROM jobs').get().n;
+  for(const [i,text,error] of [[216,'/new blocky script',/missing narration/],[217,'/new missing A story.',/Unknown style/],[218,'/new blocky [voice:male]',/Add your story/],[219,'/new blocky [voice:invalid] A story.',/Unsupported voice/],[220,'/new blocky '+'x'.repeat(2801),/too long/],[221,'/new',/Choose a style/]]){
+    await msg(i,text);assert.match(calls.at(-1).body.text,error);assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,count);
+  }
+  await msg(222,'/renders');assert.match(calls.at(-1).body.text,/6 drafts\/active jobs/);
+  db.exec('DELETE FROM jobs');await callback(223,'list:0');assert.match(calls.at(-1).body.text,/new blocky \[voice:male\]/);
 });

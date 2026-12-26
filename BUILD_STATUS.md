@@ -30,3 +30,5 @@ KittenTTS 2 Nano INT8 English is the only speech engine selected by the live Kag
 ## Telegram render list
 
 Draft replies contain owner-only inline approval/cancel buttons. The paginated render list displays drafts and active jobs by script summary, supports one-tap approval, refresh and status, and preserves the same D1 limits and deduplication. Deploy verifies the existing webhook enables callback queries and registers a private command menu without replacing unrelated webhooks.
+
+Short `/new <style> [voice:male] <story>` commands now default to script mode, with explicit errors for missing narration, unknown styles, unsupported voices and overlong scripts. Multiline text is preserved, and tests exercise draft creation through clickable list selection and exact runner claim.
