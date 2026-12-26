@@ -32,7 +32,8 @@ async function say(env,result,messageId=null){
     await telegramApi(env,'editMessageText',{...body,message_id:messageId},{allowUnchanged:true});
   }else await telegramApi(env,'sendMessage',body);
 }
-const BOT_VERSION='studio-menu-v6-stickman';
+const BOT_VERSION='studio-menu-v7-queue12';
+const ACTIVE_LIMIT=3, DAILY_LIMIT=12, DAY_SECONDS=86400;
 const styleList=()=>{
   const group=prefix=>Object.entries(styles).filter(([,s])=>s.tier.startsWith(prefix)).map(([id,s])=>id+' — '+s.label).join('\n');
   return '🎬 VIDEO STYLES\n\n3D & 2.5D • Three.js\n'+group('3D')+
@@ -55,6 +56,7 @@ const help=()=>[
   'Or send narration directly (defaults to paint).',
   'Voice: [voice:male] or [voice:female]. Script mode is optional.',
   '3. Tap 🎬 Render on your draft, or open 📋 Render list.',
+  'Queue limits: '+ACTIVE_LIMIT+' active jobs / '+DAILY_LIMIT+' attempts per rolling 24 hours. Failed render attempts count.',
   '',
   '/style <id> — style details',
   '/renders (or /render) — clickable draft and active render list',
@@ -124,9 +126,26 @@ async function recentJobs(env){
 async function approve(env,id,t){
   if(typeof id!=='string'||!idPattern.test(id))return 'Job not found.';
   const changed=await db(env,`UPDATE jobs SET state='queued',updated_at=? WHERE id=? AND chat_id=? AND state='draft'
-      AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running'))<3
-      AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running','delivered','failed','needs_review') AND updated_at>=?)<6 RETURNING id`,t,id,env.TELEGRAM_OWNER_ID,t-86400).first();
-  return changed?'': 'Not queued. Check the job state or 3-active / 6-per-day limits.';
+      AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running'))<?
+      AND (SELECT count(*) FROM jobs WHERE state IN ('queued','running','delivered','failed','needs_review') AND updated_at>=?)<? RETURNING id`,t,id,env.TELEGRAM_OWNER_ID,ACTIVE_LIMIT,t-DAY_SECONDS,DAILY_LIMIT).first();
+  if(changed)return '';
+  // The conditional UPDATE above remains the atomic gate; diagnostics are read-only.
+  const job=await jobById(env,id);
+  if(!job)return 'Job not found or expired.';
+  if(job.state!=='draft')return 'Not queued: this job is already '+job.state+'.';
+  const active=(await db(env,"SELECT count(*) n FROM jobs WHERE state IN ('queued','running')").first()).n;
+  if(active>=ACTIVE_LIMIT)return 'Not queued: '+active+'/'+ACTIVE_LIMIT+' active jobs. Wait for a render to finish or cancel a queued job.';
+  const daily=(await db(env,"SELECT count(*) n FROM jobs WHERE state IN ('queued','running','delivered','failed','needs_review') AND updated_at>=?",t-DAY_SECONDS).first()).n;
+  if(daily>=DAILY_LIMIT){
+    const slot=await db(env,"SELECT updated_at FROM jobs WHERE state IN ('queued','running','delivered','failed','needs_review') AND updated_at>=? ORDER BY updated_at,id LIMIT 1 OFFSET ?",t-DAY_SECONDS,daily-DAILY_LIMIT).first();
+    if(slot){
+      const minutes=Math.max(1,Math.ceil((slot.updated_at+DAY_SECONDS+1-t)/60));
+      const wait=(minutes>=60?Math.floor(minutes/60)+'h ':'')+(minutes%60)+'m';
+      return 'Not queued: '+daily+'/'+DAILY_LIMIT+' attempts used in the rolling 24 hours (failed attempts count). Next slot in about '+wait+'. Your draft is saved.';
+    }
+    return 'Not queued: daily attempt limit reached. Your draft is saved.';
+  }
+  return 'Not queued: the queue changed. Your draft is saved; tap Render again.';
 }
 async function cancelJob(env,id,t){
   const j=typeof id==='string'&&idPattern.test(id)&&await db(env,"UPDATE jobs SET state='cancelled',updated_at=? WHERE id=? AND chat_id=? AND state IN ('draft','queued') RETURNING id",t,id,env.TELEGRAM_OWNER_ID).first();

@@ -16,7 +16,7 @@ For new 3D studio runtime settings, see [README](../README.md).
 - `/status` or `/status <id>` — current state.
 - `/cancel <id>` — cancel a draft or queued job; running Kaggle notebooks must be checked in Kaggle.
 
-The job ID is not secret; the script stays in D1 and the private Kaggle notebook, not the public Actions log or dispatch payload. The bot sends only to its configured owner. The cap is 3 active jobs, 6 accepted jobs in a rolling day, 90 seconds per preview, under 49 MB per MP4. GitHub Actions serializes jobs; stale running jobs become needs_review, never auto-render again. A failed or uncertain send is not automatically repeated. Review the private notebook before submitting a replacement job. D1 completed/draft job data expires after 7 days; private Kaggle notebooks and Telegram messages remain until you delete them separately.
+The job ID is not secret; the script stays in D1 and the private Kaggle notebook, not the public Actions log or dispatch payload. The bot sends only to its configured owner. The cap is 3 active jobs, 12 attempts in a rolling 24-hour window (including failed and uncertain jobs), 90 seconds per preview, under 49 MB per MP4. GitHub Actions serializes jobs; stale running jobs become needs_review, never auto-render again. A failed or uncertain send is not automatically repeated. Review the private notebook before submitting a replacement job. D1 completed/draft job data expires after 7 days; private Kaggle notebooks and Telegram messages remain until you delete them separately.
 
 ## One-time setup (free tiers, no paid services required)
 

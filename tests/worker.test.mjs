@@ -70,7 +70,7 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   assert.match(calls.at(-1).body.text,/Unknown style/);
   assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,before);
   const health=await (await worker.fetch(new Request('https://test/health'),env,ctx)).json();
-  assert.equal(health.bot_version,'studio-menu-v6-stickman');
+  assert.equal(health.bot_version,'studio-menu-v7-queue12');
 });
 
 async function callback(id,data,{sender=owner,chat=owner,type='private',secret='hook',messageId=100}={}){
@@ -158,7 +158,8 @@ test('pagination exposes drafts beyond first page; queued list does not bypass q
   assert.equal(stateOf(targetId),'cancelled');
 });
 
-test('the fourth active render is rejected through buttons and daily cap still applies',async()=>{
+test('fourth active job and thirteenth rolling-day attempt are rejected precisely',async()=>{
+  db.exec('DELETE FROM jobs');
   const ids=[];
   for(let i=0;i<4;i++){
     await msg(140+i,'/new blocky script Limit test '+i);
@@ -166,18 +167,38 @@ test('the fourth active render is rejected through buttons and daily cap still a
   }
   for(let i=0;i<4;i++)await callback(150+i,'render:'+ids[i]);
   assert.deepEqual(ids.map(stateOf),['queued','queued','queued','draft']);
-  assert.match(calls.at(-1).body.text,/3-active \/ 6-per-day/);
+  assert.match(calls.at(-1).body.text,/3\/3 active jobs/);
   for(let i=0;i<3;i++)await callback(160+i,'cancel:'+ids[i]);
-  // Six already-accepted recent records (including the first delivered fixture).
-  for(let i=0;i<5;i++){
+  // Six attempts no longer block approval; failed attempts still count.
+  const now=Math.floor(Date.now()/1000);
+  for(let i=0;i<6;i++){
+    const id=(i+1).toString(16).padStart(12,'0');
+    db.prepare("INSERT INTO jobs(id,chat_id,style,kind,prompt,state,created_at,updated_at) VALUES (?,?,?,?,?,'failed',?,?)")
+      .run(id,owner,'paint','script','Fixture only',now,now);
+  }
+  await callback(164,'render:'+ids[3]);
+  assert.equal(stateOf(ids[3]),'queued');
+  db.prepare("UPDATE jobs SET state='delivered' WHERE id=?").run(ids[3]);
+  // Five more completed attempts reach exactly twelve.
+  for(let i=6;i<11;i++){
     const id=(i+1).toString(16).padStart(12,'0');
     db.prepare("INSERT INTO jobs(id,chat_id,style,kind,prompt,state,created_at,updated_at) VALUES (?,?,?,?,?,'delivered',?,?)")
-      .run(id,owner,'paint','script','Fixture only',Math.floor(Date.now()/1000),Math.floor(Date.now()/1000));
+      .run(id,owner,'paint','script','Fixture only',now,now);
   }
-  const before=dispatchCount();
-  await callback(164,'render:'+ids[3]);
-  assert.equal(stateOf(ids[3]),'draft');
+  await msg(165,'/new stickman-pop Another fixture.');
+  const draft=latestDraft().id,before=dispatchCount();
+  await callback(166,'render:'+draft);
+  assert.equal(stateOf(draft),'draft');
+  assert.match(calls.at(-1).body.text,/12\/12 attempts used/);
+  assert.match(calls.at(-1).body.text,/Next slot in about/);
   assert.equal(dispatchCount(),before);
+  // One old attempt expires; approval works without recreating the draft.
+  db.prepare("UPDATE jobs SET updated_at=? WHERE id=?").run(now-86402,'000000000001');
+  await callback(167,'render:'+draft);
+  assert.equal(stateOf(draft),'queued');
+  await callback(168,'render:'+draft);
+  assert.match(calls.at(-1).body.text,/already queued/);
+  db.exec('DELETE FROM jobs');
 });
 
 
