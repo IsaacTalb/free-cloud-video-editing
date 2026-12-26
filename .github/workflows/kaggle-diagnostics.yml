@@ -23,6 +23,7 @@ jobs:
           JOB_ID: ${{ inputs.job_id }}
           KAGGLE_OWNER: ${{ vars.KAGGLE_OWNER }}
           KAGGLE_RUNTIME_DATASET: ${{ vars.KAGGLE_RUNTIME_DATASET }}
+          KAGGLE_MEDIA_DATASET: ${{ vars.KAGGLE_MEDIA_DATASET }}
           KAGGLE_KITTEN_DATASET: ${{ vars.KAGGLE_KITTEN_DATASET }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: python -m runner.kaggle_diagnostics

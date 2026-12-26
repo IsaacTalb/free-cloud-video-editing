@@ -25,6 +25,20 @@ CATEGORIES = (
     (('kitten voice archive is missing or invalid', 'kitten portable runtime is incomplete'), 'KittenTTS portable archive invalid or incomplete.'),
     (('kitten portable voice timed out',), 'KittenTTS subprocess timed out.'),
     (('kitten portable voice failed', 'kitten portable voice stopped'), 'KittenTTS subprocess initialization or synthesis failed.'),
+    (('optional media dataset lacks studio-media.json',), 'Optional media dataset is missing its root studio-media.json manifest.'),
+    (('invalid private media manifest', 'invalid private media id', 'invalid private media filename', 'invalid private media tags'), 'Private media manifest is invalid.'),
+    (('private media file missing or unsafe',), 'Private media manifest references a missing or invalid file.'),
+    (('private media checksum mismatch',), 'Private media file checksum does not match its manifest.'),
+    (('private media file exceeds size limit',), 'Private media file exceeds its supported size limit.'),
+    (('private media needs source and rights notes', 'authorized wav, mp3 or ogg'), 'Private media is missing required rights or source notes.'),
+    (('unsupported category:', 'planned sfx asset missing or unauthorized'), 'Private sound effect category or asset is invalid.'),
+    (('empty speech', 'no voiced samples after pause processing', 'paced narration is silent or invalid', 'kitten voice produced invalid or silent audio'), 'Narration preprocessing produced empty or silent audio.'),
+    (('narration shot exceeds 25 seconds',), 'Narration shot exceeded 25 seconds; split the line.'),
+    (('exceeds 90s cap',), 'Video duration exceeded the 90-second limit.'),
+    (('final mp4 failed technical qa',), 'Final MP4 failed audio/video technical quality checks.'),
+    (('ffmpeg encode failed', 'brokenpipeerror:', 'failed to decode audio:'), 'FFmpeg encoding or audio decoding failed.'),
+    (('browser reported a page error', 'studio webgl renderer failed to initialize', 'page.evaluate:', 'targetclosederror:', 'page.goto:'), 'Browser animation failed during rendering.'),
+    (('schemaerror:',), 'Shot plan failed schema validation.'),
     (('failed to resolve', 'name resolution', 'dependency download failed'), 'Network dependency download failed; attach offline runtime.'),
     (('no module named', 'modulenotfounderror'), 'Python module missing in Kaggle runtime.'),
     (('no space left on device',), 'Kaggle storage exhausted.'),
@@ -47,10 +61,31 @@ def classify(logs):
     except (ValueError, TypeError):
         pass
     lines = [s.strip().lower() for s in logs.splitlines()]
-    relevant = '\n'.join(s for s in lines if re.match(r'^(?:[\w.]*?(?:error|exception):|warning:|fatal:)', s))
-    for signatures, explanation in CATEGORIES:
-        if any(s in relevant for s in signatures):
-            return explanation
+    terminal = [s for s in lines if re.match(r'^(?:[\w.]*?(?:error|exception):)', s)]
+    warnings = [s for s in lines if re.match(r'^(?:warning:|fatal:)', s)]
+    # Prefer the actual final exception over unrelated warnings.
+    for relevant in ('\n'.join(reversed(terminal)), '\n'.join(warnings)):
+        for signatures, explanation in CATEGORIES:
+            if any(s in relevant for s in signatures):
+                return explanation
+    # If still unknown, only emit fixed stage labels from allowlisted
+    # traceback paths. Never expose arbitrary exception message or filenames.
+    stages = (
+        ('/studio/media.py', 'optional media preparation'),
+        ('/studio/audio/pacing.py', 'narration pacing'),
+        ('/studio/audio/mixer.py', 'audio mixing'),
+        ('/studio/audio/sfx_library.py', 'sound effects'),
+        ('/studio/capture.py', 'browser frame capture'),
+        ('/studio/kitten_voice.py', 'KittenTTS synthesis'),
+        ('/studio/pipeline.py', 'studio pipeline'),
+        ('/studio/schema.py', 'shot validation'),
+    )
+    for line in reversed(lines):
+        if not re.match(r'^file "[^"]+", line \d+', line):
+            continue
+        for suffix, stage in stages:
+            if suffix + '"' in line:
+                return 'Kaggle error during ' + stage + '; inspect private CLI logs.'
     return UNKNOWN
 
 
@@ -90,6 +125,31 @@ def inspect_dataset(api, ref, archive, label):
             f'unpacked content={unpacked}, similar filename={renamed}, more pages={bool(token)}.')
 
 
+def inspect_media_dataset(api, ref):
+    """Check only expected manifest presence, not user filenames or contents."""
+    if not ref:
+        return 'Optional media dataset not configured.'
+    if not re.fullmatch(r'[A-Za-z0-9_-]+/[A-Za-z0-9_-]+', ref):
+        return 'Optional media dataset reference invalid.'
+    try:
+        token = None
+        root = nested = False
+        for _ in range(20):
+            page = api.dataset_list_files(ref, page_token=token, page_size=100)
+            if page.error_message:
+                return 'Optional media dataset file listing unavailable.'
+            for item in page.files:
+                name = str(item.name)
+                root = root or name == 'studio-media.json'
+                nested = nested or name.endswith('/studio-media.json')
+            token = page.next_page_token
+            if not token:
+                break
+        return f'Optional media dataset: manifest at root={root}, nested={nested}, more pages={bool(token)}.'
+    except Exception:
+        return 'Optional media dataset file listing unavailable.'
+
+
 def main():
     owner, job_id = os.getenv('KAGGLE_OWNER', ''), os.getenv('JOB_ID', '')
     if not re.fullmatch(r'[A-Za-z0-9_-]+', owner) or not re.fullmatch(r'[a-f0-9]{12}', job_id):
@@ -103,9 +163,12 @@ def main():
             result = diagnose(api, owner + '/cloud-video-' + job_id)
             runtime = inspect_dataset(api, os.getenv('KAGGLE_RUNTIME_DATASET'), 'studio-runtime.tar.gz', 'Browser dataset')
             voice = inspect_dataset(api, os.getenv('KAGGLE_KITTEN_DATASET'), 'kitten-nano-english.tar.gz', 'Voice dataset')
+            media_ref = os.getenv('KAGGLE_MEDIA_DATASET')
+            media = inspect_media_dataset(api, media_ref)
         print(result)
         print(runtime)
         print(voice)
+        print(media)
         return 0
     except Exception:
         print('Kaggle diagnostic authentication or access failed.', file=sys.stderr)

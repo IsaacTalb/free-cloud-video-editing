@@ -25,3 +25,26 @@ class DiagnosticsTests(unittest.TestCase):
         result=inspect_dataset(Api(),'owner/dataset','studio-runtime.tar.gz','Browser dataset')
         self.assertIn('archive at root=False, checksum at root=True, nested archive=True',result)
         self.assertNotIn('secret-name',result)
+
+    def test_media_manifest_and_audio_errors(self):
+        for error, outcome in [
+            ('studio.runtime_pack.RuntimeSetupError: Optional media dataset lacks studio-media.json at its root.', 'Optional media dataset is missing its root studio-media.json manifest.'),
+            ('ValueError: Private media checksum mismatch', 'Private media file checksum does not match its manifest.'),
+            ('RuntimeError: Final MP4 failed technical QA', 'Final MP4 failed audio/video technical quality checks.'),
+            ('playwright._impl._errors.Error: Page.evaluate: private detail', 'Browser animation failed during rendering.'),
+        ]:
+            self.assertEqual(classify('WARNING: failed to resolve unrelated host\n'+error), outcome)
+
+    def test_unknown_traceback_has_safe_stage_only(self):
+        logs = 'File "/tmp/private/studio/audio/pacing.py", line 21, in fn\nRuntimeError: my secret'
+        self.assertEqual(classify(logs), 'Kaggle error during narration pacing; inspect private CLI logs.')
+
+    def test_media_metadata_only(self):
+        from runner.kaggle_diagnostics import inspect_media_dataset
+        from types import SimpleNamespace
+        class Api:
+            def dataset_list_files(self, ref, **kwargs):
+                return SimpleNamespace(error_message='', next_page_token='', files=[SimpleNamespace(name='folder/studio-media.json'),SimpleNamespace(name='secret-name')])
+        result = inspect_media_dataset(Api(), 'owner/dataset')
+        self.assertIn('manifest at root=False, nested=True', result)
+        self.assertNotIn('secret-name', result)
