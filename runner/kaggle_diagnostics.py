@@ -20,7 +20,7 @@ CATEGORIES = (
     (('chromium/webgl2 unavailable', 'host system is missing dependencies', 'error while loading shared libraries'), 'Chromium or system libraries unavailable.'),
     (('ffmpeg and ffprobe are missing',), 'FFmpeg or ffprobe missing.'),
     (('kittentts voice pack not found',), 'KittenTTS archive files missing from attached dataset.'),
-    (('kitten voice pack checksum/size mismatch',), 'KittenTTS archive checksum or size mismatch.'),
+    (('kitten voice pack checksum/size mismatch', 'kitten voice pack archive checksum/size mismatch'), 'KittenTTS archive checksum or size mismatch.'),
     (('kitten voice pack does not match',), 'KittenTTS model/platform manifest mismatch.'),
     (('kitten voice archive is missing or invalid', 'kitten portable runtime is incomplete'), 'KittenTTS portable archive invalid or incomplete.'),
     (('kitten portable voice timed out',), 'KittenTTS subprocess timed out.'),
@@ -80,12 +80,13 @@ def inspect_dataset(api, ref, archive, label):
     except Exception:
         return label + ': file listing unavailable.'
     expected = (archive, archive + '.sha256')
+    container = archive + '.pack'
     root = [name in names for name in expected]
     nested = [any(path.endswith('/' + name) for path in names) for name in expected]
     unpacked = any(path.endswith(('runtime.json','kitten.json')) or '/wheelhouse/' in '/' + path or '/browsers/' in '/' + path or '/model/' in '/' + path for path in names)
     renamed = any(archive.split('.')[0] in path and path not in expected for path in names)
     return (f'{label}: archive at root={root[0]}, checksum at root={root[1]}, '
-            f'nested archive={nested[0]}, nested checksum={nested[1]}, '
+            f'nested archive={nested[0]}, nested checksum={nested[1]}, pack at root={container in names}, '
             f'unpacked content={unpacked}, similar filename={renamed}, more pages={bool(token)}.')
 
 

@@ -5,7 +5,7 @@ The active Telegram cloud relay now uses only [KittenTTS 2 Nano INT8](https://hu
 ## One-time setup
 
 1. Open Actions → **Build offline KittenTTS voice pack**. Download the successful run's `kitten-tts-2-nano-english-portable` artifact.
-2. Extract only the ZIP, not the tar.gz. Upload the two root files `kitten-nano-english.tar.gz` and `kitten-nano-english.tar.gz.sha256` to a new **private** Kaggle dataset named e.g. `kitten-tts-2-nano-english`.
+2. Extract only the downloaded ZIP. Upload the two root files `kitten-nano-english.tar.gz.pack` and `kitten-nano-english.tar.gz.sha256` (do not extract or rename the `.pack`) to a new **private** Kaggle dataset named e.g. `kitten-tts-2-nano-english`.
 3. In GitHub Settings → Secrets and variables → Actions → Repository variables add `KAGGLE_KITTEN_DATASET=isaactalb/kitten-tts-2-nano-english` (use your actual dataset slug). Keep the existing `KAGGLE_RUNTIME_DATASET`, `RENDER_ENGINE=studio`, and `RENDER_QUALITY=draft`. No Worker redeployment or secret required.
 4. Existing Gemini variables/secrets are ignored by the render workflow and may be removed in GitHub settings if you no longer use them.
 
@@ -17,3 +17,5 @@ The active Telegram cloud relay now uses only [KittenTTS 2 Nano INT8](https://hu
 - If unspecified, use Danny or the `KITTEN_TTS_VOICE` repository variable. Prefix selection applies to the entire job; it is excluded from spoken narration. Approve the new job with `/render <id>`. No silent fallback or quota retry.
 
 Speech quality and pronunciation should be reviewed before publication. The first test verifies the actual Kaggle runtime; GitHub's pack validation alone cannot prove Kaggle's system libraries are compatible. Check private `kaggle kernels logs` if the job fails.
+
+If you downloaded the earlier tar.gz release, convert it locally: `python -m runner.prepare_kaggle_pack path/to/kitten-nano-english.tar.gz --output voice-upload`. Upload only the `.pack` and `.sha256` files.

@@ -14,7 +14,7 @@ import tempfile
 import wave
 from pathlib import Path
 
-from studio.runtime_pack import DATASET, runtime_manifest, sha256_file, RuntimeSetupError
+from studio.runtime_pack import DATASET, runtime_manifest, has_archive, verified_archive, RuntimeSetupError
 
 MODEL_ID = "KittenML/kitten-tts-2-nano"
 REVISION = "0843ae614780b04e4260c91b601e374c4b81250d"
@@ -60,22 +60,18 @@ def find_voice_pack(dataset, input_root=Path("/kaggle/input")):
     owner, slug = dataset.split("/")
     root = Path(input_root)
     for folder in (root / slug, root / "datasets" / owner / slug):
-        if (folder / ARCHIVE).is_file() and (folder / CHECKSUM).is_file():
+        if has_archive(folder, ARCHIVE):
             return folder
-    raise RuntimeSetupError("KittenTTS voice pack not found in the attached dataset.")
+    raise RuntimeSetupError("KittenTTS voice pack not found in the attached dataset; upload .pack and checksum.")
 
 
 def install_voice_pack(folder):
     """Verify and extract a portable Python 3.12 CPU voice environment."""
     folder = Path(folder)
-    archive = folder / ARCHIVE
     dest = Path(tempfile.mkdtemp(prefix="kitten-voice-"))
     atexit.register(shutil.rmtree, dest, ignore_errors=True)
     try:
-        digest = (folder / CHECKSUM).read_text(encoding="ascii").strip()
-        if not re.fullmatch(r"[0-9a-f]{64}", digest) or not 0 < archive.stat().st_size < 1_000_000_000 or sha256_file(archive) != digest:
-            raise RuntimeSetupError("Kitten voice pack checksum/size mismatch.")
-        with tarfile.open(archive, "r:gz") as tf:
+        with verified_archive(folder, ARCHIVE, 1_000_000_000, 'Kitten voice pack') as archive, tarfile.open(archive, 'r:gz') as tf:
             item = tf.getmember("kitten.json")
             if not item.isfile() or item.size > 4096 or json.load(tf.extractfile(item)) != manifest():
                 raise RuntimeSetupError("Kitten voice pack does not match the model or platform.")

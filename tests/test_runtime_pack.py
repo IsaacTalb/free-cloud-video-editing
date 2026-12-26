@@ -89,3 +89,16 @@ class RuntimePackTests(unittest.TestCase):
         with patch.dict(os.environ, {"KAGGLE_RUNTIME_DATASET": "../bad"}):
             with self.assertRaisesRegex(bridge.StageFailure, "Invalid KAGGLE_RUNTIME_DATASET"):
                 bridge.runtime_dataset_setting("studio")
+
+    def test_opaque_container_preserves_integrity_after_kaggle_upload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);self.fixture(root)
+            mount=root/'datasets'/'owner'/'runtime';mount.mkdir(parents=True)
+            wrapped=runtime_pack.wrap_archive(root/runtime_pack.ARCHIVE,mount)
+            self.assertTrue(wrapped.read_bytes().startswith(runtime_pack.PACK_MAGIC))
+            self.assertEqual(runtime_pack.find_pack('owner/runtime',root),mount)
+            runtime_pack.unpack_runtime(mount,root/'installed')
+            self.assertTrue((root/'installed/browsers/fixture').is_file())
+            wrapped.write_bytes(wrapped.read_bytes()[:-1]+b'!')
+            with self.assertRaisesRegex(runtime_pack.RuntimeSetupError,'checksum'):
+                runtime_pack.unpack_runtime(mount,root/'bad')

@@ -5,8 +5,8 @@ If `kaggle kernels logs owner/cloud-video-JOB_ID` reports PyPI DNS or Playwright
 ## One-time private dataset setup
 
 1. In this repository's **Actions → Build offline Kaggle runtime**, use a successful run (or run manually from main). Download the `kaggle-studio-runtime-python313-linux` artifact.
-2. Extract it. It contains `studio-runtime.tar.gz` and `studio-runtime.tar.gz.sha256`. **Do not extract the tar.gz itself.** These files contain only the open-source runtime dependencies and browser, not scripts, media, credentials, or provider keys.
-3. On Kaggle, create a **private dataset** and upload those two files at its root. Name it e.g. `studio-runtime-python313`. The included software retains its own third-party licenses; don't claim ownership of the dependencies or make the dataset public.
+2. Extract it. It contains `studio-runtime.tar.gz.pack` and `studio-runtime.tar.gz.sha256`. Do not rename or extract the `.pack`. Kaggle automatically expands ordinary archives, so the data container preserves the original checksum. These files contain only the open-source runtime dependencies and browser, not scripts, media, credentials, or provider keys.
+3. On Kaggle, create a **private dataset** and upload those two files at its root (create a new version if the dataset already exists). Name it e.g. `studio-runtime-python313`. The included software retains its own third-party licenses; don't claim ownership of the dependencies or make the dataset public.
 4. In this repository's Settings → Secrets and variables → Actions → **Repository variables**, add `KAGGLE_RUNTIME_DATASET` with the dataset reference (e.g. `isaactalb/studio-runtime-python313`). Leave `RENDER_ENGINE=studio` and `RENDER_QUALITY=draft`. The new runtime dataset takes precedence over `KAGGLE_INSTALL_BROWSER`; you can set the latter to `false`. Also attach the separate [KittenTTS voice dataset](KITTEN_TTS.md).
 5. Submit and approve a fresh short job. The private Kaggle script mounts the dataset, verifies the archive, extracts to temporary storage, installs wheels with `pip --no-index`, then checks Chromium and WebGL2. Speech is produced locally in the private Kaggle notebook by KittenTTS. No speech key is required. No Cloudflare Worker redeploy or Telegram webhook registration is needed.
 
@@ -20,3 +20,5 @@ kaggle kernels logs isaactalb/cloud-video-JOB_ID
 ```
 
 Run from an authenticated CLI. Don't copy private scripts or secrets into public Actions logs. If a packed runtime fails, inspect the private error and share only the necessary lines; leave the offline pack enabled unless deliberately switching back to internet installation.
+
+If you downloaded the earlier tar.gz release, convert it locally (no redownload required): `python -m runner.prepare_kaggle_pack path/to/studio-runtime.tar.gz --output browser-upload`. Upload only the `.pack` and `.sha256` files.
