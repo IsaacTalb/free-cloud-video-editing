@@ -67,6 +67,13 @@ export function drawCaptions(ctx, width, height, shot, globalTime, shotLocalTime
   const centerY = height * 0.785;
   const startY = centerY - ((lines.length - 1) * lineH) / 2;
 
+  if (style === 'stickman-pop') {
+    const pillW=Math.min(width*.92,Math.max(...lines.map(line=>ctx.measureText(line).width))+width*.085);
+    const pillH=lines.length*lineH+height*.020;
+    ctx.fillStyle='#fff8e8';ctx.strokeStyle='#d3bea2';ctx.lineWidth=Math.max(1,width*.0025);
+    ctx.beginPath();ctx.roundRect((width-pillW)/2,centerY-pillH/2,pillW,pillH,width*.027);
+    ctx.fill();ctx.stroke();
+  }
   const isLightPaper = style === 'whiteboard' || style === 'paint' || style === 'editorial' || style === 'deadpan' || style === 'stickman' || style === 'stickman-pop';
   const strokeColor = isLightPaper ? 'rgba(255,255,255,0.92)' : 'rgba(8,10,16,0.95)';
   const fillColor = isLightPaper ? '#1b2029' : '#fffaf0';
@@ -104,7 +111,7 @@ export function drawCaptions(ctx, width, height, shot, globalTime, shotLocalTime
       }
     } else {
       ctx.lineJoin = 'round';
-      ctx.lineWidth = style === 'editorial' ? 0 : Math.max(6, Math.round(fontSize * 0.2));
+      ctx.lineWidth = (style === 'editorial' || style === 'stickman-pop') ? 0 : Math.max(6, Math.round(fontSize * 0.2));
       if (ctx.lineWidth > 0) {
         ctx.strokeStyle = strokeColor;
         ctx.strokeText(line, width / 2, y);

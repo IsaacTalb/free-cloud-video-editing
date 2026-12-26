@@ -85,6 +85,39 @@ class DirectorSchemaTests(unittest.TestCase):
             self.assertEqual(plan["style"], st)
             self.assertGreaterEqual(len(plan["shots"]), 1)
 
+    def test_story_staging_and_nonspoken_cues(self):
+        script = (
+            "Maya tried to sleep. She had a test in five hours. "
+            "Her brain called a meeting. They remembered an embarrassing memory. "
+            "She imagined an argument. They calculated how rich she would be if she had invested. "
+            "Everyone agreed. A brain cell raised its hand. Did we submit the assignment? "
+            "She sat up. It was overdue."
+        )
+        prompt = script + "\n\nSFX: Meeting bell, typing, flashback whoosh, alarm clock, dramatic impact."
+        plan = direct_job({"style":"stickman-pop","kind":"script","prompt":prompt})
+        shots=plan["shots"]
+        self.assertEqual(" ".join(s["narration"] for s in shots), script)
+        self.assertNotIn("SFX", " ".join(s["caption"] for s in shots))
+        expected={"bedtime","exam_clock","meeting","memory","imagined_argument","wealth_fantasy","meeting_question","assignment","wake_reaction"}
+        self.assertTrue(expected.issubset({s["scene_variant"] for s in shots}))
+        cues=[c["asset"] for s in shots for c in s["sfx"]]
+        self.assertLessEqual(len(cues),6)
+        self.assertIn("meeting_bell",cues)
+        self.assertIn("flashback_whoosh",cues)
+        self.assertIn("alarm_clock",cues)
+        self.assertIn("dramatic_impact",cues)
+        self.assertEqual(validate_plan(plan),plan)
+
+    def test_sfx_notes_do_not_strip_dialogue(self):
+        from studio.story_staging import separate_production_notes
+        prompt='He said, "SFX: that was strange."\n[SFX: bell, typing]\nShe nodded.'
+        speech,notes=separate_production_notes(prompt)
+        self.assertEqual(speech,'He said, "SFX: that was strange."\nShe nodded.')
+        self.assertEqual(notes,["bell","typing"])
+        for style in ("blocky","paint","stickman-retro"):
+            p=direct_job({"style":style,"kind":"script","prompt":"A child reads a book.\nSFX: bell"})
+            self.assertEqual(" ".join(s["narration"] for s in p["shots"]),"A child reads a book.")
+
 
 if __name__ == "__main__":
     unittest.main()

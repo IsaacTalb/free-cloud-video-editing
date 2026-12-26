@@ -10,6 +10,7 @@ import re
 from typing import Any
 
 from studio.schema import validate_plan
+from studio.story_staging import separate_production_notes, scene_variant, stage_cues
 
 # Consistent default character cast so characters look identical across shots
 DEFAULT_CAST: dict[str, dict[str, Any]] = {
@@ -726,6 +727,7 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
     prompt = str(job.get("prompt", "")).strip()
     kind = job.get("kind", "script")
 
+    prompt, production_notes = separate_production_notes(prompt)
     beats = _split_script_beats(prompt, kind)
     if _is_daniel_sleep_story(prompt) and style == "blocky" and len(beats) >= 5:
         # Reuse the pilot's visual choreography, never its dialogue or ending.
@@ -798,7 +800,11 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
     sfx_budget = max(2, min(6, len(beats) // 2 + 1))
     sfx_used = 0
 
+    previous_variant = "auto"
+    mental = bool(re.search(r"\b(brain|mind|brain cell)\b", prompt.lower()))
     for i, beat in enumerate(beats):
+        variant = scene_variant(beat, previous_variant, mental=mental) if style.startswith("stickman") else "auto"
+        previous_variant = variant
         location = _infer_location(beat, style)
         props = _infer_props(beat)
         pose, expr, vdir = _infer_pose_expr(beat, i, len(beats))
@@ -823,6 +829,20 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
                 pose, expr, vdir = "hand_over", "determined", "Transaction beat"
 
         stype, cmove, cpos, cend, fov = shot_cycle[i % len(shot_cycle)]
+        if style.startswith("stickman"):
+            if variant == "bedtime":
+                location, pose, expr, stype = "bedroom", "lie_awake", "tired", "medium"
+            elif variant == "wake_reaction":
+                location, pose, expr, stype = "bedroom", "wake_startle", "horrified", "closeup"
+            elif variant in {"meeting","meeting_question"}:
+                location, pose, expr, stype = "room", "sit", "curious", "wide"
+            elif variant in {"memory","imagined_argument","wealth_fantasy"}:
+                location, stype = "room", "cutaway"
+            elif variant in {"exam_clock","assignment","object_insert"}:
+                stype = "macro"
+            elif variant == "desk_work":
+                pose, expr = "sit_type", "determined"
+
         # Estimate speech-friendly natural duration (words / ~2.7 wps + hold)
         words = len(beat.split())
         est_dur = max(2.2, min(7.5, words / 2.6 + 0.85))
@@ -892,6 +912,7 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
         topic_tags = [p["type"] for p in props[:4]]
         shots.append({
             "id": f"shot_{i:02d}",
+            "scene_variant": variant,
             "beat": "hook" if i == 0 else ("payoff" if i == len(beats) - 1 else "story"),
             "location": location,
             "lighting": lighting,
@@ -916,6 +937,10 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
             "topic_tags": topic_tags,
             "pc_power": bool(re.search(r"\b(pc|computer|gaming|screen|monitor)\b", beat.lower())),
         })
+
+    if style.startswith("stickman") or production_notes:
+        stage_cues(shots, production_notes)
+        sfx_used = sum(bool(s["sfx"]) for s in shots)
 
     # A restrained room-tone bed is better than unrelated effects. For outdoor
     # or unsupported actions, keep intentional silence rather than invent foley.

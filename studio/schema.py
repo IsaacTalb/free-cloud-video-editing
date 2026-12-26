@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 import re
+
+from studio.story_staging import SCENE_VARIANTS
 from typing import Any
 
 ALLOWED_STYLES = frozenset({
@@ -263,6 +265,9 @@ def validate_shot(shot: dict[str, Any], known_chars: set[str], idx: int) -> dict
     if lighting not in {"day", "golden", "dusk", "night", "neon_pc", "clinic", "noir", "studio", "dawn"}:
         raise SchemaError(f"invalid lighting '{lighting}'")
 
+    scene_variant = shot.get("scene_variant", "auto")
+    if scene_variant not in SCENE_VARIANTS:
+        raise SchemaError("unsupported scene variant")
     duration_s = _num(shot.get("duration", 3.0), 0.4, 25.0, f"shot[{idx}].duration")
     cam_pos = _vec3(shot.get("camera_pos", [0.0, 2.2, 5.5]), f"shot[{idx}].camera_pos")
     cam_target = _vec3(shot.get("camera_target", [0.0, 1.3, 0.0]), f"shot[{idx}].camera_target")
@@ -308,6 +313,7 @@ def validate_shot(shot: dict[str, Any], known_chars: set[str], idx: int) -> dict
 
     return {
         "index": idx,
+        "scene_variant": scene_variant,
         "id": _safe_id(shot.get("id", f"shot_{idx:02d}"), f"shot[{idx}].id"),
         "beat": beat_label,
         "location": location,

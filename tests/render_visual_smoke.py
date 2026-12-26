@@ -75,6 +75,25 @@ def smoke(out: Path):
     (out/"style-qa.json").write_text(json.dumps(results,indent=2)+"\n")
 
 
+def staged_story_smoke(out: Path):
+    # Synthetic test only: no private Telegram script or provider requests.
+    prompt = ("Maya tried to sleep. She had a test in five hours. Her brain called a meeting. "
+              "They remembered an embarrassing memory. She imagined an argument. "
+              "They calculated how rich she would be if she invested. A brain cell raised its hand. "
+              "Did we submit the assignment? She sat up. It was overdue.\nSFX: bell, typing, whoosh, alarm, impact.")
+    plan=direct_job({"style":"stickman-pop","kind":"script","prompt":prompt},target_fps=12)
+    # Exercise full portrait frame path and all distinct compositions at a bounded resolution.
+    for shot in plan["shots"]:
+        shot["duration"]=1.0
+    plan["total_duration"]=float(len(plan["shots"]))
+    result=capture_plan_to_video(plan,out/"staged-story.mp4",out/"staged-story-contact.jpg",width=360,height=640,fps=12)
+    subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(out/"staged-story.mp4"),"-f","null","-"],check=True,timeout=60)
+    assert result["mode"]=="2d-canvas" and result["frames"]==12*len(plan["shots"]) and not result["console_errors"],result
+    assert all("SFX:" not in shot["narration"] for shot in plan["shots"])
+    (out/"staged-story-qa.json").write_text(json.dumps({**result,"stages":[s["scene_variant"] for s in plan["shots"]]},indent=2)+"\n")
+    print("staged-story",result,flush=True)
+
+
 def pilot(out: Path):
     out.mkdir(parents=True,exist_ok=True)
     plan = build_daniel_sleep_pc_plan(fps=12)
@@ -102,3 +121,4 @@ if __name__ == "__main__":
     smoke(args.out)
     if args.pilot:
         pilot(args.out)
+        staged_story_smoke(args.out)

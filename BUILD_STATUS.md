@@ -64,3 +64,15 @@ four script-specific actions, including a companion reaction. Schema,
 Telegram owner-draft handling, legacy previews and the private kernel
 bundle accept all three. Hosted visual CI includes the three styles and a
 48-frame silent pilot. Production voice and media workflow is unchanged.
+
+## Stickman story direction and nonspoken production notes
+
+The previous three offline stickman styles are retained. New semantic staging
+adds separate illustrated bedroom, exam/time-pressure, brain/office meeting,
+flashback, imagined debate, wealth fantasy, assignment reveal and wake-up
+compositions, with original local effects selected for relevant moments.
+Standalone SFX notes are excluded from both speech and captions. The upstream
+agent-authored, image-model-assisted B2 sample workflow remains different
+from this bounded offline renderer; unsupported concepts use fallback staging.
+No new provider, dataset or Worker deployment is required. See
+[docs/STICKMAN.md](docs/STICKMAN.md) and the extended staged-story visual CI.

@@ -270,7 +270,32 @@ def _synth_comedy_rim(sr: int = SAMPLE_RATE) -> np.ndarray:
     return y
 
 
+def _synth_meeting_bell(sr=SAMPLE_RATE):
+    t = np.arange(int(.55*sr))/sr
+    # Single struck metal bell, not a musical phrase.
+    return (.38*np.sin(2*np.pi*1190*t)+.16*np.sin(2*np.pi*2860*t))*np.exp(-t*10)*np.minimum(1,t/.005)
+
+def _synth_flashback_whoosh(sr=SAMPLE_RATE):
+    n=int(.48*sr); t=np.arange(n)/sr
+    noise=_bandpass_simple(_rng(902).standard_normal(n),sr,350,4500)
+    return .42*noise*np.sin(np.pi*t/.48)**2
+
+def _synth_alarm_clock(sr=SAMPLE_RATE):
+    t=np.arange(int(.65*sr))/sr
+    pulse=(np.sin(2*np.pi*7*t)>.25).astype(float)
+    return (.25*np.sin(2*np.pi*940*t)+.12*np.sin(2*np.pi*1870*t))*pulse*np.minimum(1,t/.009)*np.minimum(1,(.65-t)/.03)
+
+def _synth_dramatic_impact(sr=SAMPLE_RATE):
+    t=np.arange(int(.57*sr))/sr
+    phase=2*np.pi*(100*t - 55*t*t)
+    noise=_bandpass_simple(_rng(903).standard_normal(len(t)),sr,70,600)
+    return (.42*np.sin(phase)+.22*noise)*np.exp(-t*9)*np.minimum(1,t/.006)
+
 BUILTIN_SYNTHS = {
+    "meeting_bell": ("ui", "One short notification-like metallic meeting bell", _synth_meeting_bell),
+    "flashback_whoosh": ("reveals", "Short airy flashback transition", _synth_flashback_whoosh),
+    "alarm_clock": ("ui", "Short alarm clock pulses", _synth_alarm_clock),
+    "dramatic_impact": ("impacts", "Short low comedic impact", _synth_dramatic_impact),
     "keyboard_clicks": ("objects", "Restrained mechanical keyboard typing burst", _synth_keyboard_clicks),
     "door_click": ("doors", "Quiet door latch click and gentle hinge movement", _synth_door_click),
     "room_tone_quiet": ("ambience", "Low-level interior room tone / distant PC fan hum", _synth_room_tone),
