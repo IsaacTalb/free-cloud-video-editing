@@ -24,6 +24,9 @@ FIXTURES = {
     "paint": "A chicken wears a hat. A fish buys a car.",
     "deadpan": "A student reads a book. A robot holds a phone.",
     "puzzle": "A gear turns. A magnet moves toward iron.",
+    "stickman": "A boy walks into a shop. He holds a book and smiles.",
+    "stickman-pop": "A student types on a keyboard. His friend is shocked.",
+    "stickman-retro": "A man runs down the street. He opens a door.",
     "editorial": "A school buys 20 computers. The students use 12 laptops.",
 }
 
@@ -55,6 +58,15 @@ def smoke(out: Path):
                         assert im.size == (270,480)
                         assert max(ImageStat.Stat(im.convert("RGB")).stddev) > 8, name
                     frames.append((name,img))
+                    if style.startswith("stickman"):
+                        from io import BytesIO
+                        from PIL import ImageChops
+                        early = _decode_data_url(page.evaluate('t=>{STUDIO.renderFrame(t);return STUDIO.getDataURL("image/png")}', t+shot["duration"]*.12))
+                        late = _decode_data_url(page.evaluate('t=>{STUDIO.renderFrame(t);return STUDIO.getDataURL("image/png")}', t+shot["duration"]*.83))
+                        a=Image.open(BytesIO(early)).convert("RGB").crop((0,72,270,326))
+                        b=Image.open(BytesIO(late)).convert("RGB").crop((0,72,270,326))
+                        assert ImageChops.difference(a,b).getbbox(), name+" has no visual action"
+                        assert info["mode"]=="2d-canvas", name
                     t += shot["duration"]
                 assert not errors, errors
                 results.append({"style": style,"mode": info["mode"],"renderer":info["renderer"],"shots":len(plan["shots"])})
@@ -71,6 +83,16 @@ def pilot(out: Path):
     subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(out/"daniel-visual-pilot.mp4"),"-f","null","-"],check=True,timeout=180)
     (out/"daniel-qa.json").write_text(json.dumps(result,indent=2)+"\n")
     print(result, flush=True)
+    # A short full portrait encode through the actual new renderer, without voice/provider calls.
+    stickman = direct_job({"style":"stickman-pop","kind":"script","prompt":"A boy walks into a shop. His friend is shocked."},target_fps=12)
+    for shot in stickman["shots"]:
+        shot["duration"] = 2.0
+    stickman["total_duration"] = 4.0
+    result = capture_plan_to_video(stickman,out/"stickman-visual-pilot.mp4",out/"stickman-contact-sheet.jpg",width=360,height=640,fps=12)
+    subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(out/"stickman-visual-pilot.mp4"),"-f","null","-"],check=True,timeout=60)
+    assert result["mode"]=="2d-canvas" and result["frames"]==48 and not result["console_errors"],result
+    (out/"stickman-qa.json").write_text(json.dumps(result,indent=2)+"\n")
+    print("stickman-pilot",result,flush=True)
 
 if __name__ == "__main__":
     cli=argparse.ArgumentParser()

@@ -32,7 +32,7 @@ async function say(env,result,messageId=null){
     await telegramApi(env,'editMessageText',{...body,message_id:messageId},{allowUnchanged:true});
   }else await telegramApi(env,'sendMessage',body);
 }
-const BOT_VERSION='studio-menu-v5-short-drafts';
+const BOT_VERSION='studio-menu-v6-stickman';
 const styleList=()=>{
   const group=prefix=>Object.entries(styles).filter(([,s])=>s.tier.startsWith(prefix)).map(([id,s])=>id+' — '+s.label).join('\n');
   return '🎬 VIDEO STYLES\n\n3D & 2.5D • Three.js\n'+group('3D')+
@@ -41,12 +41,15 @@ const styleList=()=>{
 };
 const help=()=>[
   '🎬 Cloud Video Studio',
-  '12 styles • Vertical 9:16 Shorts / Reels / TikTok',
+  '15 styles • Vertical 9:16 Shorts / Reels / TikTok',
   '',
   '1. Choose your style: /styles',
   '2. Create a draft:',
   '/new blocky [voice:male] <your story>',
   '/new blocky script <your story> (also works)',
+  '/new stickman [voice:male] <your story>',
+  '/new stickman-pop <your story> (colorful)',
+  '/new stickman-retro <your story> (dark retro)',
   '/new whiteboard scenes <one narrated scene per line>',
   '/new physics idea <topic>',
   'Or send narration directly (defaults to paint).',
@@ -58,7 +61,7 @@ const help=()=>[
   '/status [job id] — progress',
   '/render <job id> and /cancel <job id> still work manually.',
   '',
-  'Studio engine: 7 Three.js 3D/2.5D and 5 animated 2D styles, captions, narration and planned contextual sound effects. Offline KittenTTS 2 Nano speech (English; male/female choices). Idea mode needs an attached local model. Results are procedural renders; review before publishing.',
+  'Studio engine: 7 Three.js 3D/2.5D and 8 animated 2D styles, captions, narration and planned contextual sound effects. Offline KittenTTS 2 Nano speech (English; male/female choices). Idea mode needs an attached local model. Results are procedural renders; review before publishing.',
 ].join('\n');
 const describeStyle=id=>{
   if(!Object.hasOwn(styles,id))return 'Unknown style. Send /styles for available choices.';

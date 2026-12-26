@@ -94,5 +94,29 @@
     "seconds": 55,
     "preview": "parallax",
     "tier": "3D WebGL (Three.js)"
+  },
+  "stickman": {
+    "name": "stickman_line_art",
+    "label": "Stickman · minimal line art",
+    "direction": "Expressive black-ink stick figures, sparse paper sets, story-specific props and restrained action-led poses.",
+    "seconds": 35,
+    "preview": "stickman",
+    "tier": "2D procedural animation (Canvas)"
+  },
+  "stickman-pop": {
+    "name": "stickman_color_pop",
+    "label": "Stickman · colorful comedy",
+    "direction": "Colorful hand-drawn stick figures, readable character acting, warm sets and punchline reactions.",
+    "seconds": 35,
+    "preview": "stickman-pop",
+    "tier": "2D procedural animation (Canvas)"
+  },
+  "stickman-retro": {
+    "name": "stickman_retro_tv",
+    "label": "Stickman · retro TV",
+    "direction": "Dark teal original stick figures, warm CRT-inspired accents, timed reveals and scene-specific acting.",
+    "seconds": 35,
+    "preview": "stickman-retro",
+    "tier": "2D procedural animation (Canvas)"
   }
 }

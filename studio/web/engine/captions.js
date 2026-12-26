@@ -67,7 +67,7 @@ export function drawCaptions(ctx, width, height, shot, globalTime, shotLocalTime
   const centerY = height * 0.785;
   const startY = centerY - ((lines.length - 1) * lineH) / 2;
 
-  const isLightPaper = style === 'whiteboard' || style === 'paint' || style === 'editorial' || style === 'deadpan';
+  const isLightPaper = style === 'whiteboard' || style === 'paint' || style === 'editorial' || style === 'deadpan' || style === 'stickman' || style === 'stickman-pop';
   const strokeColor = isLightPaper ? 'rgba(255,255,255,0.92)' : 'rgba(8,10,16,0.95)';
   const fillColor = isLightPaper ? '#1b2029' : '#fffaf0';
   const hiColor = style === 'editorial' ? '#1b2029' : '#ffd55e';
@@ -84,7 +84,7 @@ export function drawCaptions(ctx, width, height, shot, globalTime, shotLocalTime
       ctx.fillRect((width - tw) / 2, y - lineH * 0.44, tw, lineH * 0.88);
     }
 
-    if (activeWordIdx >= 0 && style !== 'editorial') {
+    if (activeWordIdx >= 0 && style !== 'editorial' && !style.startsWith('stickman')) {
       // Draw per-word highlight cleanly centered
       const spaceW = ctx.measureText(' ').width;
       const totalW = words.reduce((acc, w) => acc + ctx.measureText(w).width, 0) + spaceW * Math.max(0, words.length - 1);

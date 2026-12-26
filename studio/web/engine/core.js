@@ -9,9 +9,10 @@ import { buildEnvironment, buildLighting } from './environments.js';
 import { createProp } from './props.js';
 import { drawCaptions } from './captions.js';
 import { setup3DStyleExtras, update3DStyleExtras } from '../styles/styles3d.js';
+import { renderStickmanFrame } from '../styles/stickman.js';
 import { render2DStyleFrame } from '../styles/styles2d.js';
 
-const TWO_D_STYLES = new Set(['whiteboard', 'paint', 'deadpan', 'puzzle', 'editorial']);
+const TWO_D_STYLES = new Set(['whiteboard', 'paint', 'deadpan', 'puzzle', 'editorial', 'stickman', 'stickman-pop', 'stickman-retro']);
 
 const state = {
   plan: null,
@@ -178,7 +179,8 @@ function renderFrame(t) {
   octx.clearRect(0, 0, state.width, state.height);
 
   if (TWO_D_STYLES.has(style)) {
-    render2DStyleFrame(ctx, state.width, state.height, style, shot, idx, state.plan.shots.length, localT, t, progress);
+    const draw = style.startsWith('stickman') ? renderStickmanFrame : render2DStyleFrame;
+    draw(ctx, state.width, state.height, style, shot, idx, state.plan.shots.length, localT, t, progress);
     drawCaptions(ctx, state.width, state.height, shot, t, localT, style);
     return { shotIdx: idx, mode: '2d-canvas' };
   }

@@ -7,7 +7,7 @@ class RenderTest(unittest.TestCase):
         self.job={"id":"abcdef123456","style":"paint","kind":"script","prompt":"A robot buys a hat. It asks for a raise.","profile":{"preview":"cartoon","direction":"cartoon comedy"}}
     def test_all_profiles_make_motion_frames(self):
         styles=json.loads(Path("src/styles.json").read_text())
-        self.assertEqual(len(styles),12)
+        self.assertEqual(len(styles),15)
         for name,style in styles.items():
             a=renderer.frame("One beat.",0,1,.1,360,640,style["preview"])
             b=renderer.frame("One beat.",0,1,.8,360,640,style["preview"])

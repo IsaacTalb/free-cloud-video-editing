@@ -12,9 +12,9 @@ class VisualStyleTests(unittest.TestCase):
         cls.styles=json.loads(next(p for p in paths if p.is_file()).read_text())
 
     def test_distinct_supported_styles(self):
-        self.assertEqual(len(self.styles),12)
+        self.assertEqual(len(self.styles),15)
         variants={s["preview"] for s in self.styles.values()}
-        self.assertEqual(len(variants),12)
+        self.assertEqual(len(variants),15)
         images=set()
         for variant in variants:
             with self.subTest(variant=variant):
@@ -24,7 +24,7 @@ class VisualStyleTests(unittest.TestCase):
                 self.assertNotEqual(a.tobytes(), b.tobytes())
                 self.assertEqual(a.tobytes(), renderer.frame("A robot buys a hat.",0,2,.25,360,640,variant).tobytes())
                 images.add(a.tobytes())
-        self.assertEqual(len(images),12)
+        self.assertEqual(len(images),15)
 
     def test_topic_changes_subject_not_just_caption(self):
         self.assertEqual(renderer.subject_ids("A robot buys a hat."),["robot","hat"])

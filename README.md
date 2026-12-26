@@ -22,7 +22,7 @@ Telegram -> Cloudflare Worker (D1 draft/approved job)
 - **Reusable 3D environments & props** (`studio/web/engine/environments.js`, `studio/web/engine/props.js`): `town_plaza`, `shop`, `bedroom`, `dorm`, `school`, `street`, `noir_office`, `blueprint_lab`, `map_table`, and `studio` — with procedural PBR textures, shadows, RGB gaming PC with centered spinning fans, animated monitor screen, keyboard, alarm clock, energy cans, bed/duvet, hinged door, cash counter, glowing sleep vials, and streetlamps.
 - **12 procedural style engines (prototype, not general cinematic AI generation)**:
   - **7 Three.js 3D WebGL styles**: `blocky` (flagship Roblox-inspired storytime), `mechanical` (exploded cutaway gears/piston), `physics` (macro orbital rings & pendulum), `noir` (chiaroscuro office + rain), `hybrid` (cinematic warm/cool world), `map` (3D relief elevation terrain + beacons), `parallax` (Z-depth ink-wash layers).
-  - **5 distinct procedural 2D Canvas styles**: `whiteboard` (progressive ink strokes), `paint` (hand-drawn wobble comedy), `deadpan` (classroom A/B comparison board), `puzzle` (navy blueprint trap vs proof), `editorial` (paper collage + yellow highlighter + data bars).
+  - **8 distinct procedural 2D Canvas styles**: `whiteboard` (progressive ink strokes), `paint` (hand-drawn wobble comedy), `deadpan` (classroom A/B comparison board), `puzzle` (navy blueprint trap vs proof), `editorial` (paper collage + yellow highlighter + data bars), plus three dedicated stickman treatments.
 - **Voice-first audio & SFX library** (`studio/kitten_voice.py`, `studio/audio/sfx_library.py`, `studio/audio/mixer.py`):
   - **KittenTTS 2 Nano INT8**, English, runs offline on Kaggle CPU using the separately attached private voice pack. Choose male (Danny), female (Grace), or another named English voice per job. Actual voice/model are validated in QA. No remote speech service or silent fallback.
   - Indexed creator-owned procedural SFX library across all 9 categories (`footsteps`, `doors`, `objects`, `cloth`, `impacts`, `ambience`, `ui`, `reveals`, `comedy`) with provenance in `assets/sfx/manifest.json` — zero copyrighted samples or paid API fetches. Supports importing authorized external audio files via `register_authorized_asset()`.
@@ -122,3 +122,13 @@ python -m runner.add_reaction "$HOME\Downloads\studio-media" "C:\path\reaction.m
 Update the separate media dataset with the new MP4 and revised manifest.
 The clip's source audio is not included by default, to protect the narration
 and avoid accidentally including music from a film or viral clip.
+
+### Dedicated stickman stories
+
+Three additional original offline styles inspired by the MIT
+[Stickman Video Director](https://github.com/doorlessai/stickman-video-director)
+code engine: `stickman` (minimal ink), `stickman-pop` (colorful comedy),
+and `stickman-retro` (dark retro TV). Use for example
+`/new stickman [voice:male] Your story`, then tap **Render this draft**.
+They use the same KittenTTS pacing, captions, contextual effects and optional
+media cards, without additional APIs or datasets. See [scope and credit](docs/STICKMAN.md).

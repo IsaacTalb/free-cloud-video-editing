@@ -63,10 +63,22 @@ class DirectorSchemaTests(unittest.TestCase):
         with self.assertRaises(SchemaError):
             validate_plan(bad_dur)
 
-    def test_all_12_styles_direct_cleanly(self):
+    def test_stickman_actions_and_companion_reaction_are_script_specific(self):
+        prompt = "A boy walks into a shop. He types on a keyboard. His friend is shocked."
+        for style in ("stickman", "stickman-pop", "stickman-retro"):
+            plan = direct_job({"style":style,"kind":"script","prompt":prompt})
+            shots=plan["shots"]
+            self.assertEqual(" ".join(s["narration"] for s in shots),prompt)
+            self.assertEqual(shots[0]["actors"][0]["pose"],"walk")
+            self.assertEqual(shots[1]["actors"][0]["pose"],"sit_type")
+            self.assertEqual(shots[2]["actors"][1]["expression"],"shocked")
+            self.assertEqual(shots[2]["actors"][0]["expression"],"curious")
+
+    def test_all_15_styles_direct_cleanly(self):
         styles = [
             "blocky", "mechanical", "physics", "noir", "hybrid", "map",
             "parallax", "whiteboard", "paint", "deadpan", "puzzle", "editorial",
+            "stickman", "stickman-pop", "stickman-retro",
         ]
         for st in styles:
             plan = direct_job({"style": st, "kind": "script", "prompt": "A gear drives a spinning top near a room door."})

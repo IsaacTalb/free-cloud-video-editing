@@ -5,6 +5,9 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 PALETTES = {
+    "stickman": ("#fdfcf9", "#24292e", "#d7a834"),
+    "stickman-pop": ("#ffedf3", "#312745", "#eb556c"),
+    "stickman-retro": ("#17252a", "#ebefdb", "#f0b961"),
     "blueprint": ("#101f43", "#eaf5ff", "#ffc246"),
     "map": ("#152f4f", "#eaf5ff", "#f8b84d"),
     "puzzle": ("#101f43", "#eaf5ff", "#ffc246"),
@@ -134,6 +137,7 @@ VARIANT_NAMES = {
     "hybrid":"CINEMATIC CUTOUT","mechanism":"MECHANICAL STUDY","mechanical":"MECHANICAL STUDY",
     "physics":"VISUAL PHYSICS","noir":"CASE STUDY","blocky":"BLOCKY STORY",
     "editorial":"EDITORIAL","parallax":"ILLUSTRATED STORY",
+    "stickman":"STICKMAN LINE ART","stickman-pop":"STICKMAN COLOR POP","stickman-retro":"STICKMAN RETRO TV",
 }
 
 def subject_ids(beat):
@@ -388,7 +392,30 @@ def frame(beat,index,total,progress,w,h,variant):
         if variant=="parallax":
             for x in (-.02,.91):box(x,.29,x+.11,.65,"#49372e",r=.008)
     # Progressive entrance for the same deterministic symbols and a readable shot.
-    if not ids:
+    if variant.startswith("stickman"):
+        # Dependency-light legacy fixture only; live renders use the richer Canvas rig.
+        dark=variant=="stickman-retro"
+        ink=fg
+        floor="#344b4c" if dark else "#f0e7dd" if variant=="stickman-pop" else "#eeece5"
+        box(0,.15,1,.65,bg,r=.002)
+        box(0,.61,1,.66,floor,r=.002)
+        x=.32 if ids else .5
+        swing=.04*math.sin(p*math.tau)
+        if action=="motion":x+=.09*ease
+        ellipse(x-.065,.275,x+.065,.349,paper if not dark else "#234448",fg)
+        ellipse(x-.026,.298,x-.015,.309,fg)
+        ellipse(x+.015,.298,x+.026,.309,fg)
+        line([(x-.016,.328),(x+.016,.328)],fg,.006)
+        line([(x,.35),(x,.46)],fg,.013)
+        line([(x,.38),(x-.07,.42),(x-.10,.40+swing)],fg,.011)
+        line([(x,.38),(x+.08,.40),(x+.13,.37-swing)],fg,.011)
+        line([(x,.46),(x-.055,.53),(x-.075+swing,.61)],fg,.011)
+        line([(x,.46),(x+.055,.53),(x+.075-swing,.61)],fg,.011)
+        line([(x-.035,.359),(x+.035,.359)],accent,.015)
+        item=next((k for k in ids if k!="person"),None)
+        if item:
+            scene_subject(d,item,w*.72,h*.43,w*.29,fg,accent,paper,edge,variant,p)
+    elif not ids:
         # Unknown subject: honest typography card, no invented visual facts.
         box(.11,.26,.89,.56,paper,"#8b867a")
         words=beat.split()[:8]

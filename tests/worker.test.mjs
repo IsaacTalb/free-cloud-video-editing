@@ -54,7 +54,7 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   const help=calls.at(-1).body.text;
   assert.match(help,/Cloud Video Studio/);
   assert.match(help,/7 Three\.js 3D/);
-  assert.match(help,/5 animated 2D/);
+  assert.match(help,/8 animated 2D/);
   assert.match(help,/KittenTTS 2 Nano/);
   assert.match(help,/voice:female/);
   assert.match(help,/Render list/);
@@ -62,7 +62,7 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   assert.doesNotMatch(help,/Gemini/);
   await msg(10,'/styles');
   const list=calls.at(-1).body.text;
-  for(const style of ['blocky','map','mechanical','physics','noir','hybrid','parallax','paint','puzzle','whiteboard','deadpan','editorial'])assert.match(list,new RegExp(style+' —'));
+  for(const style of ['blocky','map','mechanical','physics','noir','hybrid','parallax','paint','puzzle','whiteboard','deadpan','editorial','stickman','stickman-pop','stickman-retro'])assert.match(list,new RegExp(style+' —'));
   await msg(11,'/style blocky');
   assert.match(calls.at(-1).body.text,/Roblox-inspired/);
   assert.match(calls.at(-1).body.text,/new blocky script/);
@@ -70,7 +70,7 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   assert.match(calls.at(-1).body.text,/Unknown style/);
   assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,before);
   const health=await (await worker.fetch(new Request('https://test/health'),env,ctx)).json();
-  assert.equal(health.bot_version,'studio-menu-v5-short-drafts');
+  assert.equal(health.bot_version,'studio-menu-v6-stickman');
 });
 
 async function callback(id,data,{sender=owner,chat=owner,type='private',secret='hook',messageId=100}={}){
@@ -224,4 +224,15 @@ test('short commands preserve script defaults and explicit modes; invalid drafts
   }
   await msg(222,'/renders');assert.match(calls.at(-1).body.text,/6 drafts\/active jobs/);
   db.exec('DELETE FROM jobs');await callback(223,'list:0');assert.match(calls.at(-1).body.text,/new blocky \[voice:male\]/);
+});
+
+test('new stickman variants create owner-approved drafts without extra providers',async()=>{
+  db.exec('DELETE FROM jobs');
+  for(const [i,style] of [[301,'stickman'],[302,'stickman-pop'],[303,'stickman-retro']]){
+    await msg(i,'/new '+style+' [voice:female] A boy walks into a shop.');
+    const row=db.prepare('SELECT id,style,kind,prompt,state FROM jobs ORDER BY rowid DESC LIMIT 1').get();
+    assert.equal(row.style,style); assert.equal(row.state,'draft');assert.equal(row.kind,'script');assert.match(row.prompt,/voice:female/);
+    assert.equal(calls.at(-1).body.reply_markup.inline_keyboard[0][0].callback_data,'render:'+row.id);
+  }
+  db.exec('DELETE FROM jobs');
 });

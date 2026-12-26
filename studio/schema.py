@@ -13,6 +13,7 @@ from typing import Any
 ALLOWED_STYLES = frozenset({
     "blocky", "mechanical", "physics", "noir", "hybrid", "map",
     "parallax", "whiteboard", "paint", "deadpan", "puzzle", "editorial",
+    "stickman", "stickman-pop", "stickman-retro",
 })
 
 ALLOWED_LOCATIONS = frozenset({

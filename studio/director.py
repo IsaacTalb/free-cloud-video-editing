@@ -690,7 +690,7 @@ def _infer_sfx(text: str, shot_dur: float) -> list[dict[str, Any]]:
         cues.append({"category": "objects", "asset": "coin_exchange", "at": 0.5, "gain_db": -15, "reason": "Transaction sound cue"})
     elif re.search(r"\b(exhausted|tired|night|ghost|burned)\b", low):
         cues.append({"category": "ambience", "asset": "room_tone_quiet", "at": 0.0, "duration": shot_dur, "loop": True, "gain_db": -22, "reason": "Subtle quiet room tone"})
-    elif re.search(r"\b(walk|walked|step|steps|dragged)\b", low):
+    elif re.search(r"\b(walk|walks|walked|walking|step|steps|dragged|run|runs|ran)\b", low):
         cues.append({"category": "footsteps", "asset": "footsteps_wood", "at": 0.25, "gain_db": -16, "reason": "Footstep action cue"})
     return cues[:2]
 
@@ -802,6 +802,26 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
         location = _infer_location(beat, style)
         props = _infer_props(beat)
         pose, expr, vdir = _infer_pose_expr(beat, i, len(beats))
+        if style.startswith("stickman"):
+            low = beat.lower()
+            # Native stickman gestures use explicit actions rather than default arm waving.
+            if re.search(r"\b(runs?|ran|running|chases?|chased)\b", low):
+                pose, expr, vdir = "run", "determined", "Active chase beat"
+            elif re.search(r"\b(walks?|walked|walking|steps?)\b", low):
+                pose, expr, vdir = "walk", "neutral", "Purposeful movement"
+            elif re.search(r"\b(shocked|surprised|gasps?|screams?|screamed|panics?)\b", low):
+                pose, expr, vdir = "shock", "shocked", "Surprised reaction"
+            elif re.search(r"\b(smiles?|laughs?|laughed|celebrates?|cheers?)\b", low):
+                pose, expr, vdir = "talk", "happy", "Bright reaction"
+            elif re.search(r"\b(holds?|held|opens?|opened|carries|carried|reads?|read|shows?|showed)\b", low):
+                pose, expr, vdir = "hold_prop", "curious", "Object-led beat"
+            elif re.search(r"\b(types?|typed|typing|keyboard)\b", low):
+                pose, expr, vdir = "sit_type", "excited", "Typing action"
+            elif re.search(r"\b(sleeps|sleeping|asleep|snoring)\b", low):
+                pose, expr, vdir = "sleep", "asleep", "Quiet beat"
+            elif re.search(r"\b(buys?|bought|sells?|sold|pays?|paid|gives?|gave|trades?)\b", low):
+                pose, expr, vdir = "hand_over", "determined", "Transaction beat"
+
         stype, cmove, cpos, cend, fov = shot_cycle[i % len(shot_cycle)]
         # Estimate speech-friendly natural duration (words / ~2.7 wps + hold)
         words = len(beat.split())
@@ -852,6 +872,15 @@ def direct_job(job: dict[str, Any], target_fps: int = 30) -> dict[str, Any]:
                 "position": [1.0, 0.0, -0.9],
                 "rotation_y": -0.6,
             })
+
+        if style.startswith("stickman") and len(actors) > 1:
+            # Explicit companion reactions belong to the companion, not both performers.
+            companion = r"(?:roommate|friend|brother|sister|leo|clerk|boss|judge)"
+            if re.search(r"\b"+companion+r"\b.{0,20}\b(shocked|surprised|gasped|screamed)\b", beat.lower()):
+                actors[1].update(pose="shock", end_pose="shock", expression="shocked", end_expression="shocked")
+                actors[0].update(pose="idle", end_pose="idle", expression="curious", end_expression="curious")
+            elif re.search(r"\b"+companion+r"\b.{0,20}\b(smiles?|laughed|laughs?)\b", beat.lower()):
+                actors[1].update(pose="talk", end_pose="talk", expression="happy", end_expression="happy")
 
         sfx = []
         if sfx_used < sfx_budget:

@@ -52,3 +52,15 @@ whoosh effects, measured -14.35 LUFS and no clipped samples. The local system
 Chromium wrapper lacked its binary, so full new-revision visual rendering is
 left to hosted visual CI and the next owner-approved Kaggle run. Synthetic
 overlay test decoded a three-second video containing a timed reaction card.
+
+## Dedicated stickman style family
+
+The original offline Canvas adapter adds `stickman` (minimal line art),
+`stickman-pop` (colorful comedy) and `stickman-retro` (CRT-inspired treatment).
+Inspired by the MIT Stickman Video Director code-engine directions, not the
+upstream model runtime or sample films. Read docs/STICKMAN.md. Local native
+Canvas tests inspected 12 deterministic animated portrait frames across
+four script-specific actions, including a companion reaction. Schema,
+Telegram owner-draft handling, legacy previews and the private kernel
+bundle accept all three. Hosted visual CI includes the three styles and a
+48-frame silent pilot. Production voice and media workflow is unchanged.

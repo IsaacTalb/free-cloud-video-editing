@@ -5,7 +5,7 @@ For new 3D studio runtime settings, see [README](../README.md).
 ## Telegram commands
 
 - Send plain narration directly (defaults to paint comedy).
-- `/styles` — list all 12 creative briefs.
+- `/styles` — list all 15 creative briefs.
 - `/new blocky [voice:male] Your story here.` — shorter script command; the `script` keyword is optional.
 - `/new physics script Why a spinning top stays upright...` — exact script.
 - `/new paint scenes A chicken enters a courtroom.\nThe judge is a fox.` — put each narrated beat on a new line.
