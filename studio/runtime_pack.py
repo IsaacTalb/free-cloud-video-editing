@@ -80,8 +80,8 @@ def verified_archive(folder, archive, max_bytes, label):
 def wrap_archive(source, output):
     """Create a data container that Kaggle retains instead of expanding on upload."""
     source, output = Path(source), Path(output)
-    if source.name not in ('studio-runtime.tar.gz', 'kitten-nano-english.tar.gz'):
-        raise ValueError('Select the original browser or Kitten tar.gz artifact.')
+    if source.name not in ('studio-runtime.tar.gz', 'kitten-nano-english.tar.gz', 'studio-browser-libs.tar.gz'):
+        raise ValueError('Select a verified studio tar.gz artifact.')
     output.mkdir(parents=True, exist_ok=True)
     wrapped = output / (source.name + '.pack')
     checksum = source.parent / (source.name + '.sha256')

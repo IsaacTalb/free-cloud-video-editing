@@ -22,3 +22,7 @@ kaggle kernels logs isaactalb/cloud-video-JOB_ID
 Run from an authenticated CLI. Don't copy private scripts or secrets into public Actions logs. If a packed runtime fails, inspect the private error and share only the necessary lines; leave the offline pack enabled unless deliberately switching back to internet installation.
 
 If you downloaded the earlier tar.gz release, convert it locally (no redownload required): `python -m runner.prepare_kaggle_pack path/to/studio-runtime.tar.gz --output browser-upload`. Upload only the `.pack` and `.sha256` files.
+
+## Ubuntu 24.04 browser dependency add-on
+
+The live Kaggle diagnostic found `libXcomposite.so.1`, `libatk-1.0.so.0`, `libatk-bridge-2.0.so.0`, and `libatspi.so.0` absent, while the browser archive and Kitten narration both passed. Download the successful **Build Kaggle browser libraries** artifact, extract its ZIP, and add `studio-browser-libs.tar.gz.pack` and `studio-browser-libs.tar.gz.sha256` to a new version of the existing **browser** dataset, keeping its two existing `.pack` and `.sha256` files. No other dataset or variable change. Only Chromium receives the supplemental library path; no internet or root install occurs in Kaggle. This pack is specific to Ubuntu 24.04 x86-64.

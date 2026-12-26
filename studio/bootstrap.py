@@ -19,7 +19,16 @@ def ensure_runtime(allow_install=False, network_voice=False, runtime_dataset="",
         packages["edge_tts"] = "edge-tts==7.4.2"
     if runtime_dataset or runtime_folder:
         folder = Path(runtime_folder) if runtime_folder else find_pack(runtime_dataset)
-        install_pack(folder, list(packages.values()))
+        from studio.browser_libs import install_browser_libs
+        dest = install_pack(folder, list(packages.values()))
+        install_browser_libs(folder)
+        # Use the verified headless shell directly. The explicit executable
+        # avoids Playwright probing a different system browser.
+        bins = sorted((dest / "browsers").glob("chromium_headless_shell-*/**/chrome-headless-shell"))
+        if not bins:
+            bins = sorted((dest / "browsers").glob("chromium_headless_shell-*/**/headless_shell"))
+        if bins:
+            os.environ["STUDIO_PACK_BROWSER_PATH"] = str(bins[0])
         allow_install = False  # never fall back to network installation with a supplied pack
     missing = [req for module, req in packages.items() if importlib.util.find_spec(module) is None]
     if missing:
@@ -36,10 +45,11 @@ def ensure_runtime(allow_install=False, network_voice=False, runtime_dataset="",
         raise RuntimeSetupError("FFmpeg and ffprobe are missing from the runtime.")
     from playwright.sync_api import sync_playwright
     from studio.capture import find_chromium_executable, launch_args
+    from studio.browser_libs import browser_env
     with sync_playwright() as p:
         exe = find_chromium_executable()
         def probe(executable):
-            opts = {"headless": True, "args": launch_args(False)}
+            opts = {"headless": True, "args": launch_args(False), "env": browser_env()}
             if executable:
                 opts["executable_path"] = executable
             with p.chromium.launch(**opts) as browser:

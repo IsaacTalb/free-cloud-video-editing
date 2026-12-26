@@ -1,0 +1,50 @@
+name: Build Kaggle browser libraries
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/browser_libs.py'
+      - 'runner/build_browser_libs.py'
+      - '.github/workflows/browser-libs.yml'
+permissions:
+  contents: read
+jobs:
+  libraries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update -qq
+      - run: python -m runner.build_browser_libs --output output/browser-libs
+      - run: pip install playwright==1.58.0 Pillow==12.0.0
+      - run: python -m playwright install --with-deps chromium --only-shell
+      - name: Verify extracted libraries and WebGL2 in Chromium
+        run: |
+          python - <<'PY'
+          import os, subprocess
+          from studio.browser_libs import install_browser_libs,browser_env,REQUIRED
+          from studio.capture import launch_args
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          libs=install_browser_libs('output/browser-libs')
+          binary=next(Path.home().glob('.cache/ms-playwright/chromium_headless_shell-*/**/chrome-headless-shell'))
+          result=subprocess.check_output(['ldd',str(binary)],env=browser_env(),text=True)
+          assert 'not found' not in result
+          for lib in REQUIRED:
+              assert lib+' => '+str(libs/lib) in result, lib
+          assert os.environ.get('LD_LIBRARY_PATH','')!=browser_env()['LD_LIBRARY_PATH']
+          with sync_playwright() as p:
+              with p.chromium.launch(executable_path=str(binary),headless=True,args=launch_args(False),env=browser_env()) as b:
+                  page=b.new_page();assert page.evaluate("!!document.createElement('canvas').getContext('webgl2')")
+          print('All four missing libraries resolved from addon; real WebGL2 passed')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-browser-libs-ubuntu2404
+          path: output/browser-libs/
+          retention-days: 7
+          compression-level: 0

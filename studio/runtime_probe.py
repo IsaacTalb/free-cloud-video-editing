@@ -12,6 +12,7 @@ from pathlib import Path
 from studio.runtime_pack import find_pack, install_pack
 from studio.bootstrap import REQUIREMENTS
 from studio.capture import launch_args
+from studio.browser_libs import install_browser_libs,browser_env
 
 LIB = re.compile(r'^lib[A-Za-z0-9_+.-]{1,100}\.so(?:\.[0-9]+)*$')
 
@@ -37,7 +38,7 @@ def analyze_browser_error(exc):
 
 def missing_libraries(binary):
     try:
-        proc = subprocess.run(['ldd', str(binary)], capture_output=True, text=True, timeout=15, check=False)
+        proc = subprocess.run(['ldd', str(binary)], capture_output=True, text=True, timeout=15, check=False, env=browser_env())
         names = []
         for line in proc.stdout.splitlines():
             match = re.match(r'\s*(\S+)\s*=>\s*not found\s*$', line)
@@ -54,7 +55,9 @@ def inspect(runtime_dataset, voice_dataset):
               'python': f'{sys.version_info.major}.{sys.version_info.minor}', 'glibc': platform.libc_ver()[1],
               'browser_pack':'failed', 'browser':'not_run', 'missing_libraries':[], 'voice_pack':'failed', 'voice':'not_run'}
     try:
-        path=install_pack(find_pack(runtime_dataset), REQUIREMENTS)
+        folder=find_pack(runtime_dataset)
+        path=install_pack(folder, REQUIREMENTS)
+        install_browser_libs(folder)
         report['browser_pack']='ok'
         bins=sorted((path/'browsers').glob('chromium_headless_shell-*/**/chrome-headless-shell'))
         if not bins:
@@ -69,7 +72,7 @@ def inspect(runtime_dataset, voice_dataset):
                 from playwright.sync_api import sync_playwright
                 try:
                     with sync_playwright() as p:
-                        with p.chromium.launch(executable_path=str(bins[0]),headless=True,args=launch_args(False),timeout=30_000) as browser:
+                        with p.chromium.launch(executable_path=str(bins[0]),headless=True,args=launch_args(False),env=browser_env(),timeout=30_000) as browser:
                             page=browser.new_page()
                             report['browser']='ok' if page.evaluate("!!document.createElement('canvas').getContext('webgl2')") else 'webgl_unavailable'
                 except Exception as e:

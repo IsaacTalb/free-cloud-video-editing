@@ -53,6 +53,9 @@ class _LocalStaticServer:
 
 
 def find_chromium_executable() -> str | None:
+    packed = os.environ.get("STUDIO_PACK_BROWSER_PATH")
+    if packed and Path(packed).is_file():
+        return packed
     if os.environ.get("STUDIO_PLAYWRIGHT_BROWSER") == "true":
         return None
     for candidate in (
@@ -131,6 +134,7 @@ def capture_plan_to_video(
 ) -> dict[str, Any]:
     """Deterministically capture every frame of a shot plan into an H.264 MP4."""
     from playwright.sync_api import sync_playwright
+    from studio.browser_libs import browser_env
 
     total_duration = float(plan.get("total_duration") or sum(s["duration"] for s in plan["shots"]))
     total_frames = max(1, int(round(total_duration * fps)))
@@ -164,7 +168,7 @@ def capture_plan_to_video(
     console_errors: list[str] = []
 
     with _LocalStaticServer(WEB_DIR) as base_url, sync_playwright() as p:
-        launch_kw: dict[str, Any] = {"headless": True, "args": launch_args(use_gpu=use_gpu)}
+        launch_kw: dict[str, Any] = {"headless": True, "args": launch_args(use_gpu=use_gpu), "env": browser_env()}
         if exe:
             launch_kw["executable_path"] = exe
         browser = p.chromium.launch(**launch_kw)
@@ -233,10 +237,11 @@ def capture_plan_to_video(
 def capture_single_frame(plan: dict[str, Any], time_sec: float = 1.0, width: int = 360, height: int = 640, use_gpu: bool = False) -> bytes:
     """Capture a single deterministic JPEG frame (fast verification helper)."""
     from playwright.sync_api import sync_playwright
+    from studio.browser_libs import browser_env
 
     exe = find_chromium_executable()
     with _LocalStaticServer(WEB_DIR) as base_url, sync_playwright() as p:
-        launch_kw: dict[str, Any] = {"headless": True, "args": launch_args(use_gpu=use_gpu)}
+        launch_kw: dict[str, Any] = {"headless": True, "args": launch_args(use_gpu=use_gpu), "env": browser_env()}
         if exe:
             launch_kw["executable_path"] = exe
         browser = p.chromium.launch(**launch_kw)

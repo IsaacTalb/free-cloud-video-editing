@@ -31,7 +31,7 @@ def make_probe(folder,owner,browser,voice):
     if not re.fullmatch(r'[A-Za-z0-9_-]+',owner) or any(not re.fullmatch(r'[A-Za-z0-9_-]+/[A-Za-z0-9_-]+',x) for x in (browser,voice)):
         raise ValueError('Invalid private dataset configuration')
     bundle=build_studio_bundle()
-    slug='cloud-video-runtime-probe'
+    slug='cloud-video-runtime-diagnostic'
     code=f'''import base64, hashlib, io, json, sys, tarfile, tempfile
 from pathlib import Path
 ROOT=Path(tempfile.mkdtemp(prefix='studio-probe-'))
@@ -61,6 +61,11 @@ def run():
         api=KaggleApi();api.authenticate()
         result=api.kernels_push(str(folder),timeout='600')
         if result is None or result.error:raise RuntimeError('Private probe rejected')
+        # Kaggle generates the new notebook slug from its title. Confirm the
+        # returned URL before polling rather than guessing or resubmitting.
+        url=str(getattr(result,'url','') or '')
+        if url and url not in ('https://www.kaggle.com/code/'+kernel,'https://www.kaggle.com/'+kernel):
+            raise RuntimeError('Kaggle returned an unexpected private notebook URL')
         deadline=time.monotonic()+8*60
         while time.monotonic()<deadline:
             state=str(api.kernels_status(kernel).status).lower().split('.')[-1]

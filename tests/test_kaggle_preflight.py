@@ -9,7 +9,7 @@ class PreflightTests(unittest.TestCase):
     def test_private_offline_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)
-            self.assertEqual(make_probe(folder,'owner','owner/browser','owner/voice'),'owner/cloud-video-runtime-probe')
+            self.assertEqual(make_probe(folder,'owner','owner/browser','owner/voice'),'owner/cloud-video-runtime-diagnostic')
             meta=json.loads((folder/'kernel-metadata.json').read_text())
             self.assertTrue(meta['is_private']);self.assertFalse(meta['enable_gpu']);self.assertFalse(meta['enable_internet'])
             self.assertEqual(meta['dataset_sources'],['owner/browser','owner/voice'])
