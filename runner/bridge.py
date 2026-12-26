@@ -134,6 +134,14 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
         raise StageFailure("Invalid render engine")
     draft_mode = (os.environ.get("RENDER_QUALITY") or "draft") == "draft"
     runtime_dataset = runtime_dataset_setting(engine)
+    from studio.audio.pacing import parse_speed
+    try:
+        speed = parse_speed(os.getenv("NARRATION_SPEED"))
+    except ValueError:
+        raise StageFailure("NARRATION_SPEED must be between 1.0 and 1.9") from None
+    media_dataset = os.getenv("KAGGLE_MEDIA_DATASET", "") if engine == "studio" else ""
+    if media_dataset and not re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", media_dataset):
+        raise StageFailure("Invalid KAGGLE_MEDIA_DATASET; expected owner/dataset-slug")
     install_browser = not runtime_dataset and os.getenv("KAGGLE_INSTALL_BROWSER", "").lower() == "true"
     out_w = width or (720 if draft_mode else 1080)
     out_h = height or (1280 if draft_mode else 1920)
@@ -188,9 +196,11 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
             + (f"from studio.kitten_voice import PortableKittenSpeech, find_voice_pack, install_voice_pack\n"
                f"KITTEN = PortableKittenSpeech(install_voice_pack(find_voice_pack({kitten_dataset!r})), {kitten_voice!r})\n" if kitten_dataset else "")
             + "from studio.pipeline import render_studio_job\n"
-            f"report = render_studio_job(JOB, WORK, shot_plan=PLAN, width={out_w}, height={out_h}, fps={out_fps}, "
+            + "from studio.media import find_media\n"
+            + (f"MEDIA = find_media({media_dataset!r})\n" if media_dataset else "MEDIA = None\n")
+            + f"report = render_studio_job(JOB, WORK, shot_plan=PLAN, width={out_w}, height={out_h}, fps={out_fps}, "
             f"voice_bundle=VOICE, network={network!r}, use_gpu={use_gpu!r}, save_keyframes=False, kitten_voice=KITTEN, "
-            f"env={{'ENABLE_GEMINI_TTS': {str(voice_bundle is not None).lower()!r}}})\n"
+            f"narration_speed={speed!r}, media_dir=MEDIA, env={{'ENABLE_GEMINI_TTS': {str(voice_bundle is not None).lower()!r}}})\n"
             "print('RENDER_OK', report['profile'], report['tier'], report['duration'], report['bytes'])\n"
         )
 
@@ -206,7 +216,7 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
         "is_private": True,
         "enable_gpu": bool(use_gpu),
         "enable_internet": bool(network or (engine == "studio" and install_browser)),
-        "dataset_sources": list(dict.fromkeys(v for v in (model_dataset, runtime_dataset, kitten_dataset) if v)),
+        "dataset_sources": list(dict.fromkeys(v for v in (model_dataset, runtime_dataset, kitten_dataset, media_dataset) if v)),
         "competition_sources": [],
         "kernel_sources": [],
     }
@@ -340,6 +350,9 @@ def kaggle_render(job, folder, out):
             raise StageFailure("Returned voice engine did not match the approved configuration")
         if (report.get("voice_model"), report.get("voice_name")) != (MODEL_ID, voice_name):
             raise StageFailure("Returned KittenTTS model or voice did not match")
+        from studio.audio.pacing import parse_speed
+        if report.get("narration_speed") != parse_speed(os.getenv("NARRATION_SPEED")):
+            raise StageFailure("Returned narration pace did not match the configured speed")
         if report.get("console_errors") or report.get("av_sync_delta_ms", 999) > 100:
             raise StageFailure("Studio render failed technical QA")
     return video, report
@@ -373,7 +386,7 @@ def process(job_id):
             res = f"{qa.get('width', 720)}x{qa.get('height', 1280)}@{qa.get('fps', 24)}fps"
             caption = (
                 f"{job_id} • {tier} • {qa['duration']:.1f}s • {res}\n"
-                f"Voice: {voice_label}\n"
+                f"Voice: {voice_label} • {qa.get('narration_speed', 1.0):g}×\n"
                 f"SFX cues: {qa.get('sfx_cue_count', 0)} • Sync Δ: {qa.get('av_sync_delta_ms', 0)}ms"
             )
 

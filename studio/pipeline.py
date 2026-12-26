@@ -15,6 +15,7 @@ from typing import Any
 from runner.gemini_voice import VoiceError, verify_voice_selection
 from studio.audio.mixer import _read_wav_mono, build_multitrack_mix, estimate_word_chunks
 from studio.audio.sfx_library import SAMPLE_RATE
+from studio.audio.pacing import DEFAULT_SPEED, parse_speed, prepare_narration
 from studio.capture import capture_plan_to_video
 from studio.director import direct_job
 from studio.schema import validate_plan
@@ -153,6 +154,8 @@ def render_studio_job(
     env: dict[str, str] | None = None,
     sfx_dir: Path | None = None,
     kitten_voice=None,
+    narration_speed=DEFAULT_SPEED,
+    media_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Render a complete validated MP4 Short with audio, captions, contact sheet, and QA."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -170,6 +173,9 @@ def render_studio_job(
         raise ValueError("Shot plan style must match the approved job")
     plan["target_fps"] = fps
     shots = plan["shots"]
+    narration_speed = parse_speed(narration_speed)
+    removed_pause_seconds = 0.0
+    speech_seconds = 0.0
 
     # 3. Synthesize/decode speech per shot & align shot duration + caption chunks to ACTUAL speech!
     with tempfile.TemporaryDirectory(prefix="studio-run-") as tmp:
@@ -189,6 +195,9 @@ def render_studio_job(
             text = (shot.get("narration") or "").strip()
             if shot.get("is_silent_beat") or not text:
                 shot["caption_chunks"] = []
+                if kitten_voice is not None:
+                    # Preserve a purposeful reaction beat, not a long dead-air gap.
+                    shot["duration"] = round(math.ceil(min(shot["duration"], .40)*fps)/fps, 6)
                 global_t += shot["duration"]
                 i += 1
                 continue
@@ -206,12 +215,26 @@ def render_studio_job(
                 i = end+1
             else:
                 speech_dur = kitten_voice.synthesize(text, wav_path) if kitten_voice is not None else _synthesize_local_tts(text, wav_path, network=network)
+                old_duration = shot["duration"]
                 lead = float(shot.get("lead_pause", 0.06))
                 hold = float(shot.get("hold_tail", 0.22))
-                shot["duration"] = round(math.ceil(max(1.2, lead + speech_dur + hold) * fps) / fps, 6)
+                if kitten_voice is not None:
+                    samples, removed = prepare_narration(wav_path, narration_speed)
+                    removed_pause_seconds += removed
+                    speech_dur = len(samples) / SAMPLE_RATE
+                    lead = .025 if i == 0 else .015
+                    hold = .18 if i == len(shots)-1 else .025
+                    shot["lead_pause"], shot["hold_tail"] = lead, hold
+                else:
+                    samples = _read_wav_mono(wav_path, SAMPLE_RATE)
+                speech_seconds += speech_dur
+                minimum = .4 if kitten_voice is not None else 1.2
+                shot["duration"] = round(math.ceil(max(minimum, lead + speech_dur + hold) * fps) / fps, 6)
+                if kitten_voice is not None:
+                    for cue in shot.get("sfx", []):
+                        cue["at"] = round(min(max(0, shot["duration"]-.12), cue["at"] * shot["duration"]/old_duration), 3)
                 if shot["duration"] > 25:
                     raise RuntimeError("Narration shot exceeds 25 seconds; split the line.")
-                samples = _read_wav_mono(wav_path, SAMPLE_RATE)
                 shot["caption_chunks"] = estimate_word_chunks(text, global_t + lead, speech_dur, samples, SAMPLE_RATE)
                 shot_wavs[i] = wav_path
                 global_t += shot["duration"]
@@ -222,6 +245,10 @@ def render_studio_job(
             raise RuntimeError(f"Rendered duration {plan['total_duration']}s exceeds 90s cap")
 
         # 4. Build editable separated narration.wav + sfx.wav + normalized mix.wav + cue sheet
+        if media_dir is not None:
+            from studio.media import prepare_sfx
+            sfx_dir = sfx_dir or work / "sfx"
+            prepare_sfx(plan, media_dir, sfx_dir)
         cue_sheet = build_multitrack_mix(plan, shot_wavs, out_dir=out_dir, sfx_dir=sfx_dir, voice_group_ends=group_ends)
         mix_wav = out_dir / "mix.wav"
 
@@ -240,7 +267,12 @@ def render_studio_job(
             use_gpu=use_gpu,
         )
 
-        # 6. Mux H.264 + AAC MP4 with faststart
+        # 6. Optional private, rights-reviewed reaction cards; source audio muted.
+        cards = []
+        if media_dir is not None:
+            from studio.media import overlay_reactions
+            video_only, cards = overlay_reactions(video_only, plan, media_dir, work, width, height, fps)
+        # Mux H.264 + AAC MP4 with faststart
         output_mp4 = out_dir / "video.mp4"
         subprocess.run(
             [
@@ -297,6 +329,10 @@ def render_studio_job(
             "voice_model": voice_meta["model"],
             "voice_name": voice_meta["voice"],
             "voice_fallback": voice_meta["fallback"],
+            "narration_speed": narration_speed if kitten_voice is not None else 1.0,
+            "removed_pause_seconds": round(removed_pause_seconds, 3),
+            "speech_seconds": round(speech_seconds, 3),
+            "reaction_cards": cards,
             "gemini_requests": len(gemini_tracks),
             "speech_scene_count": sum(bool(s["narration"]) and not s["is_silent_beat"] for s in shots),
             "captions": "estimated phrase timing and grouped scene cuts; not ASR-aligned word timestamps",

@@ -32,3 +32,23 @@ KittenTTS 2 Nano INT8 English is the only speech engine selected by the live Kag
 Draft replies contain owner-only inline approval/cancel buttons. The paginated render list displays drafts and active jobs by script summary, supports one-tap approval, refresh and status, and preserves the same D1 limits and deduplication. Deploy verifies the existing webhook enables callback queries and registers a private command menu without replacing unrelated webhooks.
 
 Short `/new <style> [voice:male] <story>` commands now default to script mode, with explicit errors for missing narration, unknown styles, unsupported voices and overlong scripts. Multiline text is preserved, and tests exercise draft creation through clickable list selection and exact runner claim.
+
+## 2026-12-26: Live cloud render and short-form pacing
+
+The corrected offline browser + KittenTTS pipeline completed the owner-approved
+Kaggle relay (Actions run 51941580109, job 62437ff5d55b). The bridge accepted
+the decoded MP4, checked voice identity and AV sync, and Telegram accepted
+the upload. Visual/audible creative quality remains subject to owner review.
+
+The next release adds 1.3x pitch-preserving Kitten narration, conservative
+near-silence shortening and caption/shot timing from the processed WAV.
+Optional private media dataset imports SHA-checked, tagged creator SFX and
+muted reaction overlays. No external clip scraper; existing packs remain
+compatible. Actual new-revision Kaggle execution requires an owner-approved job.
+
+Local real Kitten CPU test rendered two narration shots totaling 3.08s with
+49ms between speech windows, selected the supplied keyboard and cinematic
+whoosh effects, measured -14.35 LUFS and no clipped samples. The local system
+Chromium wrapper lacked its binary, so full new-revision visual rendering is
+left to hosted visual CI and the next owner-approved Kaggle run. Synthetic
+overlay test decoded a three-second video containing a timed reaction card.

@@ -76,3 +76,49 @@ Set `RENDER_ENGINE=studio`, `RENDER_QUALITY=draft`, your existing `KAGGLE_RUNTIM
 This is still a procedural director, not semantic AI character animation: unseen subjects are limited by the reusable original asset library. 3D maps, physics and mechanisms are schematic, not factual geography or validated simulation. Captions are estimated, not verified word-by-word.
 
 Note: `output/`, `*.mp4`, `*.wav`, `*.mp3`, secrets, and private notebooks are gitignored and never committed. No live Telegram message or Kaggle push is claimed until verified with your own credentials.
+
+### Faster narration and optional creator media
+
+The production KittenTTS voice now defaults to **1.3×** pitch-preserving speed.
+Sustained near-silence is shortened before tempo adjustment, and scene/caption
+timing is recalculated from the actual post-processed WAV. Natural consonants
+and tiny breathing pauses are retained; deliberate reaction beats are brief.
+No change to either existing runtime dataset or the Worker is required.
+Optionally set the GitHub **repository variable** `NARRATION_SPEED` to
+`1.2`, `1.4`, `1.5` or any value between 1.0 and 1.9.
+
+For user-owned or otherwise rights-reviewed media, create a separate **private**
+Kaggle dataset containing `studio-media.json` and its referenced MP3/WAV/OGG
+files (and optional MP4/WebM reaction clips) at the dataset root. Set repository
+variable `KAGGLE_MEDIA_DATASET` to `owner/dataset-slug`. Leave both browser and
+Kitten datasets unchanged. The variable is optional: without it, original
+procedural effects continue working. Imported effects match explicit script
+phrases, avoid unrelated/stacked sounds, and are ducked below dialogue.
+
+A manifest is `{"version":1,"assets":[...]}`. Each item needs a unique snake_case
+`id`, `kind` ("sfx" or "reaction"), a root-level `file`, SHA-256 `sha256`,
+`approved: true`, `source`, `license`/rights note and literal lowercase
+`tags` (e.g. ["surprised","shocked"]). SFX also accepts `category` and
+`replaces` (built-in asset IDs for equivalent effects). Unapproved items are
+ignored. Reaction cards are small, aspect-preserving, muted and limited to two
+brief relevant moments, away from lower captions. Original audio, watermark
+and rights choices belong to the creator. Vlipsy's public API is not currently
+available and its terms restrict scraping; manually import only individually
+selected clips you may use, preserving watermarks, rather than downloading its
+library. No media or secret is committed or fetched from the internet during
+Kaggle rendering. Review the source rights and required credit before publishing.
+
+Keep `RENDER_QUALITY=draft` for fast 720×1280 at 24fps; choose `final` for
+1080×1920 at 30fps when happy with the storyboard. Existing full decode, audio
+sync, voice identification and file-size checks still apply.
+
+For an individually downloaded, rights-reviewed clip, use the helper to add
+its checksum and metadata without hand-editing JSON (no online download):
+
+```powershell
+python -m runner.add_reaction "$HOME\Downloads\studio-media" "C:\path\reaction.mp4" --id surprised_card --tag surprised --tag shocked --source "Original clip page URL" --rights "Describe verified rights or permission"
+```
+
+Update the separate media dataset with the new MP4 and revised manifest.
+The clip's source audio is not included by default, to protect the narration
+and avoid accidentally including music from a film or viral clip.
