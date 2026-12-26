@@ -1,0 +1,35 @@
+name: Build offline KittenTTS voice pack
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/kitten_voice.py'
+      - 'runner/build_kitten_pack.py'
+      - 'tests/kitten_smoke.py'
+      - '.github/workflows/kitten-pack.yml'
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install huggingface_hub==0.36.2 uv
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: python -m runner.build_kitten_pack --output output/kitten-pack
+      - name: Validate both voices with offline pack (no API, no GPU)
+        run: |
+          PIP_NO_INDEX=1 KITTEN_SMOKE=1 python tests/kitten_smoke.py output/kitten-pack
+        env:
+          PYTHONPATH: .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kitten-tts-2-nano-english-portable
+          path: output/kitten-pack/
+          retention-days: 7
+          compression-level: 0

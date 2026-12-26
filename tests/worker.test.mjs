@@ -55,7 +55,9 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   assert.match(help,/Cloud Video Studio/);
   assert.match(help,/7 Three\.js 3D/);
   assert.match(help,/5 animated 2D/);
-  assert.match(help,/Gemini speech is optional/);
+  assert.match(help,/KittenTTS 2 Nano/);
+  assert.match(help,/voice:female/);
+  assert.doesNotMatch(help,/Gemini/);
   await msg(10,'/styles');
   const list=calls.at(-1).body.text;
   for(const style of ['blocky','map','mechanical','physics','noir','hybrid','parallax','paint','puzzle','whiteboard','deadpan','editorial'])assert.match(list,new RegExp(style+' —'));
@@ -66,5 +68,5 @@ test('studio help and grouped style menu are accurate and do not create jobs',as
   assert.match(calls.at(-1).body.text,/Unknown style/);
   assert.equal(db.prepare('SELECT count(*) n FROM jobs').get().n,before);
   const health=await (await worker.fetch(new Request('https://test/health'),env,ctx)).json();
-  assert.equal(health.bot_version,'studio-menu-v2');
+  assert.equal(health.bot_version,'studio-menu-v3-kitten');
 });

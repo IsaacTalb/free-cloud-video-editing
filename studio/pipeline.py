@@ -152,11 +152,17 @@ def render_studio_job(
     save_keyframes: bool = True,
     env: dict[str, str] | None = None,
     sfx_dir: Path | None = None,
+    kitten_voice=None,
 ) -> dict[str, Any]:
     """Render a complete validated MP4 Short with audio, captions, contact sheet, and QA."""
     out_dir.mkdir(parents=True, exist_ok=True)
     # 1. Verify explicit voice selection — NEVER silently fall back from Gemini!
-    voice_meta = verify_voice_selection(voice_bundle, network=network, env=env)
+    if kitten_voice is not None:
+        if voice_bundle is not None or network:
+            raise VoiceError("Conflicting voice engines.")
+        voice_meta = kitten_voice.metadata
+    else:
+        voice_meta = verify_voice_selection(voice_bundle, network=network, env=env)
 
     # 2. Direct or validate shot plan
     plan = validate_plan(shot_plan) if shot_plan is not None else direct_job(job, target_fps=fps)
@@ -199,7 +205,7 @@ def render_studio_job(
                 group_ends[i] = end
                 i = end+1
             else:
-                speech_dur = _synthesize_local_tts(text, wav_path, network=network)
+                speech_dur = kitten_voice.synthesize(text, wav_path) if kitten_voice is not None else _synthesize_local_tts(text, wav_path, network=network)
                 lead = float(shot.get("lead_pause", 0.06))
                 hold = float(shot.get("hold_tail", 0.22))
                 shot["duration"] = round(math.ceil(max(1.2, lead + speech_dur + hold) * fps) / fps, 6)

@@ -4,7 +4,7 @@ Security rules:
 - Zero prompt text or credentials in workflow dispatch inputs or public logs.
 - Private Kaggle kernels only; never embed relay/Telegram/Gemini API secrets.
 - No automatic retry after ambiguous external mutations.
-- No silent fallback from Gemini 3.8 Flash TTS when explicitly enabled.
+- Production uses only offline KittenTTS; no speech-provider secrets or silent fallback.
 """
 import base64
 import hashlib
@@ -109,12 +109,18 @@ def pack_json(value):
     )).decode("ascii")
 
 
-def make_kernel(job, folder, owner, model_dataset="", model_path="", network=False, voice_bundle=None, shot_plan=None, engine="studio", width=None, height=None, fps=None):
+def make_kernel(job, folder, owner, model_dataset="", model_path="", network=False, voice_bundle=None, shot_plan=None, engine="studio", width=None, height=None, fps=None, kitten_dataset="", kitten_voice=""):
     """Generate a private, self-contained Kaggle kernel script with data-only payload."""
     if not ID.fullmatch(job["id"]) or not re.fullmatch(r"[A-Za-z0-9_-]+", owner):
         raise StageFailure("Invalid job or Kaggle owner")
     if job["kind"] == "idea" and (not model_dataset or not model_path.startswith("/kaggle/input/")):
         raise StageFailure("Idea mode needs KAGGLE_MODEL_DATASET and KAGGLE_MODEL_PATH.")
+    if kitten_dataset:
+        from studio.kitten_voice import ALIASES
+        if (engine != "studio" or network or voice_bundle is not None
+                or not re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", kitten_dataset)
+                or kitten_voice not in ALIASES.values()):
+            raise StageFailure("Invalid offline KittenTTS configuration")
     if voice_bundle is not None and network:
         raise StageFailure("Conflicting voice engines")
     slug = "cloud-video-" + job["id"]
@@ -178,9 +184,12 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
             f"if JOB['kind'] == 'idea':\n"
             "    from renderer import generate_idea\n"
             f"    JOB = {{**JOB, 'kind': 'script', 'prompt': generate_idea(JOB, {model_path!r})}}\n"
-            "from studio.pipeline import render_studio_job\n"
+            "KITTEN = None\n"
+            + (f"from studio.kitten_voice import PortableKittenSpeech, find_voice_pack, install_voice_pack\n"
+               f"KITTEN = PortableKittenSpeech(install_voice_pack(find_voice_pack({kitten_dataset!r})), {kitten_voice!r})\n" if kitten_dataset else "")
+            + "from studio.pipeline import render_studio_job\n"
             f"report = render_studio_job(JOB, WORK, shot_plan=PLAN, width={out_w}, height={out_h}, fps={out_fps}, "
-            f"voice_bundle=VOICE, network={network!r}, use_gpu={use_gpu!r}, save_keyframes=False, "
+            f"voice_bundle=VOICE, network={network!r}, use_gpu={use_gpu!r}, save_keyframes=False, kitten_voice=KITTEN, "
             f"env={{'ENABLE_GEMINI_TTS': {str(voice_bundle is not None).lower()!r}}})\n"
             "print('RENDER_OK', report['profile'], report['tier'], report['duration'], report['bytes'])\n"
         )
@@ -197,7 +206,7 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
         "is_private": True,
         "enable_gpu": bool(use_gpu),
         "enable_internet": bool(network or (engine == "studio" and install_browser)),
-        "dataset_sources": list(dict.fromkeys(v for v in (model_dataset, runtime_dataset) if v)),
+        "dataset_sources": list(dict.fromkeys(v for v in (model_dataset, runtime_dataset, kitten_dataset) if v)),
         "competition_sources": [],
         "kernel_sources": [],
     }
@@ -249,19 +258,28 @@ def kaggle_render(job, folder, out):
     from kaggle.api.kaggle_api_extended import KaggleApi
     owner = setting("KAGGLE_OWNER")
     from studio.director import direct_job
-    from runner.gemini_voice import prepare_tracks, VoiceError
+    from studio.kitten_voice import MODEL_ID, select_voice
 
     engine, quality = rendering_options()
-    runtime_dataset_setting(engine)  # reject invalid settings before Gemini calls
+    runtime_dataset_setting(engine)
+    if engine != "studio":
+        raise StageFailure("KittenTTS requires RENDER_ENGINE=studio.")
+    kitten_dataset = setting("KAGGLE_KITTEN_DATASET")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", kitten_dataset):
+        raise StageFailure("Invalid KAGGLE_KITTEN_DATASET; expected owner/dataset-slug")
+    try:
+        voice_name, narration = select_voice(job["prompt"], os.getenv("KITTEN_TTS_VOICE") or "Danny")
+    except ValueError as exc:
+        raise StageFailure(str(exc)) from None
+    job = {**job, "prompt": narration}
     try:
         shot_plan = direct_job(job, target_fps=24 if quality == "draft" else 30) if engine == "studio" and job["kind"] != "idea" else None
     except ValueError:
         raise StageFailure("Script cannot fit the safe shot plan. Shorten it or split it into scenes.") from None
-    try:
-        voice_bundle = prepare_tracks(job, shot_plan=shot_plan)
-    except VoiceError as exc:
-        raise StageFailure(str(exc)) from None
-    network = voice_bundle is None and os.getenv("ENABLE_NETWORK_TTS", "false") == "true"
+    # Production narration is performed entirely on Kaggle by KittenTTS.
+    # Do not call Gemini/Edge or forward any voice provider key.
+    voice_bundle = None
+    network = False
     kernel = make_kernel(
         job,
         folder,
@@ -272,6 +290,7 @@ def kaggle_render(job, folder, out):
         voice_bundle,
         shot_plan=shot_plan,
         engine=engine,
+        kitten_dataset=kitten_dataset, kitten_voice=voice_name,
     )
     api = KaggleApi()
     api.authenticate()
@@ -316,15 +335,12 @@ def kaggle_render(job, folder, out):
         expected_res = (720, 1280, 24) if quality == "draft" else (1080, 1920, 30)
         if tuple(report.get(k) for k in ("width","height","fps")) != expected_res:
             raise StageFailure("Returned video quality differs from the configured quality")
-        expected = "gemini-tts" if voice_bundle is not None else ("edge-tts" if network else "offline-local")
-        if report.get("voice_engine") != expected or report.get("voice_fallback") is not False:
+        if report.get("voice_engine") != "kitten-tts" or report.get("voice_fallback") is not False:
             raise StageFailure("Returned voice engine did not match the approved configuration")
-        if voice_bundle is not None and (report.get("voice_model"), report.get("voice_name")) != (voice_bundle["model"], voice_bundle["voice"]):
-            raise StageFailure("Returned Gemini model or voice did not match")
+        if (report.get("voice_model"), report.get("voice_name")) != (MODEL_ID, voice_name):
+            raise StageFailure("Returned KittenTTS model or voice did not match")
         if report.get("console_errors") or report.get("av_sync_delta_ms", 999) > 100:
             raise StageFailure("Studio render failed technical QA")
-    elif voice_bundle is not None and report.get("voice") != "Gemini " + voice_bundle["voice"]:
-        raise StageFailure("Returned preview voice did not match Gemini configuration")
     return video, report
 
 
@@ -359,8 +375,7 @@ def process(job_id):
                 f"Voice: {voice_label}\n"
                 f"SFX cues: {qa.get('sfx_cue_count', 0)} • Sync Δ: {qa.get('av_sync_delta_ms', 0)}ms"
             )
-            if qa.get("gemini_requests"):
-                caption += f"\nGemini: {qa['gemini_requests']} speech requests / {qa.get('speech_scene_count', qa.get('shots', 0))} spoken scenes"
+
             with video.open("rb") as f:
                 telegram(
                     "sendVideo",

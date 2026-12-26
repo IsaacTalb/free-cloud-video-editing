@@ -34,16 +34,10 @@ jobs:
           KAGGLE_MODEL_DATASET: ${{ vars.KAGGLE_MODEL_DATASET }}
           KAGGLE_MODEL_PATH: ${{ vars.KAGGLE_MODEL_PATH }}
           KAGGLE_GPU: ${{ vars.KAGGLE_GPU }}
+          KAGGLE_KITTEN_DATASET: ${{ vars.KAGGLE_KITTEN_DATASET }}
+          KITTEN_TTS_VOICE: ${{ vars.KITTEN_TTS_VOICE }}
           KAGGLE_RUNTIME_DATASET: ${{ vars.KAGGLE_RUNTIME_DATASET }}
           KAGGLE_INSTALL_BROWSER: ${{ vars.KAGGLE_INSTALL_BROWSER }}
           RENDER_QUALITY: ${{ vars.RENDER_QUALITY }}
           RENDER_ENGINE: ${{ vars.RENDER_ENGINE }}
-          ENABLE_GEMINI_TTS: ${{ vars.ENABLE_GEMINI_TTS }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
-          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE }}
-          GEMINI_TTS_GROUP_SHOTS: ${{ vars.GEMINI_TTS_GROUP_SHOTS }}
-          GEMINI_TTS_RPM: ${{ vars.GEMINI_TTS_RPM }}
-          GEMINI_TTS_MAX_REQUESTS: ${{ vars.GEMINI_TTS_MAX_REQUESTS }}
-          ENABLE_NETWORK_TTS: ${{ vars.ENABLE_NETWORK_TTS }}
         run: python -m runner.bridge "$JOB_ID"

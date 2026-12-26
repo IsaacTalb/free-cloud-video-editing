@@ -14,7 +14,7 @@ async function say(env,text){
   });
   if(!res.ok||!(await res.json()).ok)throw Error('telegram reply failed');
 }
-const BOT_VERSION='studio-menu-v2';
+const BOT_VERSION='studio-menu-v3-kitten';
 const styleList=()=>{
   const group=prefix=>Object.entries(styles).filter(([,s])=>s.tier.startsWith(prefix)).map(([id,s])=>id+' — '+s.label).join('\n');
   return '🎬 VIDEO STYLES\n\n3D & 2.5D • Three.js\n'+group('3D')+
@@ -31,13 +31,14 @@ const help=()=>[
   '/new whiteboard scenes <one narrated scene per line>',
   '/new physics idea <topic>',
   'Or send narration directly (defaults to paint).',
+  'Voice: prefix your script with [voice:male] or [voice:female].',
   '3. Approve: /render <job id>',
   '',
   '/style <id> — style details',
   '/status [job id] — progress',
   '/cancel <job id> — cancel a draft or queued job',
   '',
-  'Studio engine: 7 Three.js 3D/2.5D and 5 animated 2D styles, captions, narration and planned contextual sound effects. Gemini speech is optional when configured. Idea mode needs an attached local model; use script/scenes with Gemini. Results are procedural renders; review before publishing.',
+  'Studio engine: 7 Three.js 3D/2.5D and 5 animated 2D styles, captions, narration and planned contextual sound effects. Offline KittenTTS 2 Nano speech (English; male/female choices). Idea mode needs an attached local model. Results are procedural renders; review before publishing.',
 ].join('\n');
 const describeStyle=id=>{
   if(!Object.hasOwn(styles,id))return 'Unknown style. Send /styles for available choices.';

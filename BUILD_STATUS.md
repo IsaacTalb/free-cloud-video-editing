@@ -22,3 +22,7 @@ This follows Antigravity's commit `fbc3120`. No live Kaggle push, Gemini request
 ## Offline Kaggle runtime
 
 An optional private runtime dataset packages Linux Python 3.13 wheels and Playwright Chromium. Its archive is checked before extraction; dependencies install via a local wheelhouse with no index. The build workflow validates the runtime on a clean Linux Python environment; the actual Kaggle environment and Telegram output still require an owner-approved test. No live render or Gemini request is needed to build the pack.
+
+## Production narration change
+
+KittenTTS 2 Nano INT8 English is the only speech engine selected by the live Kaggle relay. Historical Gemini fixture code remains for local regression tests, but no Gemini secrets or configuration are passed to render Actions. The separate voice runtime pack uses open model files and wheels, not repository model weights. The release smoke workflow tests the male and female voices with local ONNX CPU inference; live Kaggle speech/render remains unverified.
