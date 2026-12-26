@@ -18,3 +18,7 @@ This follows Antigravity's commit `fbc3120`. No live Kaggle push, Gemini request
 - Original procedural props and deterministic subject rules are finite, not arbitrary AI-generated assets. Scientific diagrams and maps are illustrative. Word highlighting uses estimated timing, not forced alignment.
 - Real private Kaggle runtime and Telegram delivery using the new studio, and actual Gemini voice quality, need a fresh owner-approved job. Provider keys are never transferred to Kaggle.
 - Existing 2D renderer remains an explicit `legacy` opt-in, never a hidden fallback.
+
+## Offline Kaggle runtime
+
+An optional private runtime dataset packages Linux Python 3.13 wheels and Playwright Chromium. Its archive is checked before extraction; dependencies install via a local wheelhouse with no index. The build workflow validates the runtime on a clean Linux Python environment; the actual Kaggle environment and Telegram output still require an owner-approved test. No live render or Gemini request is needed to build the pack.

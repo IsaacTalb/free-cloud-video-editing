@@ -96,6 +96,13 @@ def rendering_options():
     return engine, quality
 
 
+def runtime_dataset_setting(engine):
+    ref = os.getenv("KAGGLE_RUNTIME_DATASET", "") if engine == "studio" else ""
+    if ref and not re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", ref):
+        raise StageFailure("Invalid KAGGLE_RUNTIME_DATASET; expected owner/dataset-slug")
+    return ref
+
+
 def pack_json(value):
     return base64.b64encode(gzip.compress(
         json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0
@@ -120,7 +127,8 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
     if engine not in {"studio", "legacy"}:
         raise StageFailure("Invalid render engine")
     draft_mode = (os.environ.get("RENDER_QUALITY") or "draft") == "draft"
-    install_browser = os.getenv("KAGGLE_INSTALL_BROWSER", "").lower() == "true"
+    runtime_dataset = runtime_dataset_setting(engine)
+    install_browser = not runtime_dataset and os.getenv("KAGGLE_INSTALL_BROWSER", "").lower() == "true"
     out_w = width or (720 if draft_mode else 1080)
     out_h = height or (1280 if draft_mode else 1920)
     out_fps = fps or (24 if draft_mode else 30)
@@ -154,8 +162,12 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
             "    (STUDIO_ROOT / 'runner' / '__init__.py').write_text('')\n"
 
             "from studio.bootstrap import ensure_runtime\n"
+            "from studio.runtime_pack import RuntimeSetupError\n"
             "try:\n"
-            f"    ensure_runtime(allow_install={install_browser!r}, network_voice={network!r})\n"
+            f"    ensure_runtime(allow_install={install_browser!r}, network_voice={network!r}, runtime_dataset={runtime_dataset!r})\n"
+            "except RuntimeSetupError as exc:\n"
+            "    (WORK / 'runtime_error.json').write_text(json.dumps({'error':str(exc)}))\n"
+            "    raise RuntimeError(str(exc)) from None\n"
             "except Exception:\n"
             "    (WORK / 'runtime_error.json').write_text(json.dumps({'error':'Studio browser/dependency unavailable. Set KAGGLE_INSTALL_BROWSER=true or provide an installed Chromium + Playwright runtime.'}))\n"
             "    raise RuntimeError('Studio browser/dependency unavailable; check runtime setup.') from None\n"
@@ -185,7 +197,7 @@ def make_kernel(job, folder, owner, model_dataset="", model_path="", network=Fal
         "is_private": True,
         "enable_gpu": bool(use_gpu),
         "enable_internet": bool(network or (engine == "studio" and install_browser)),
-        "dataset_sources": [model_dataset] if model_dataset else [],
+        "dataset_sources": list(dict.fromkeys(v for v in (model_dataset, runtime_dataset) if v)),
         "competition_sources": [],
         "kernel_sources": [],
     }
@@ -240,6 +252,7 @@ def kaggle_render(job, folder, out):
     from runner.gemini_voice import prepare_tracks, VoiceError
 
     engine, quality = rendering_options()
+    runtime_dataset_setting(engine)  # reject invalid settings before Gemini calls
     try:
         shot_plan = direct_job(job, target_fps=24 if quality == "draft" else 30) if engine == "studio" and job["kind"] != "idea" else None
     except ValueError:
@@ -266,13 +279,26 @@ def kaggle_render(job, folder, out):
     result = api.kernels_push(str(folder), timeout="3600")
     if result is None or result.error:
         raise StageFailure("Kaggle rejected kernel submission")
+    # The URL and version can identify the private notebook without reading its
+    # content; never log unvalidated provider response text.
+    url = str(getattr(result, "url", "") or "")
+    if url and re.fullmatch(r"https://www\.kaggle\.com/code/[A-Za-z0-9_-]+/cloud-video-[a-f0-9]{12}", url):
+        if not url.endswith("/" + kernel):
+            raise StageFailure("Kaggle returned an unexpected notebook URL; inspect your private account")
+
     deadline = time.monotonic() + 65 * 60
     while time.monotonic() < deadline:
-        state = str(api.kernels_status(kernel).status).lower().split(".")[-1]
+        status = api.kernels_status(kernel)
+        state = str(status.status).lower().split(".")[-1]
         if state in ("complete", "completed"):
             break
         if state in ("error", "failed", "cancelled", "canceled", "cancel_acknowledged"):
-            raise StageFailure("Kaggle run failed; inspect its private notebook")
+            # Only relay known non-sensitive categories; never print raw provider
+            # failure messages, notebook source, or private execution logs.
+            reason = str(getattr(status, "failure_message", "") or "").lower()
+            if any(x in reason for x in ("failed to resolve", "name resolution", "dependency download failed")):
+                raise StageFailure("Kaggle dependency download failed; attach the offline runtime pack")
+            raise StageFailure("Kaggle run failed; use Kaggle CLI kernels logs for this job")
         time.sleep(30)
     else:
         raise StageFailure("Kaggle timed out; inspect its private notebook")

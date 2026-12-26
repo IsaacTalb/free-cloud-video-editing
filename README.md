@@ -41,6 +41,7 @@ For full first-time Telegram, GitHub, Cloudflare and Kaggle setup see [setup ins
   - `RENDER_QUALITY`: `draft` (`720×1280 @ 24fps`, default) or `final` (`1080×1920 @ 30fps`)
   - `RENDER_ENGINE`: `studio` (default, packages the compressed Three.js bundle into a single private Kaggle script) or `legacy` (older Pillow storyboard)
   - `KAGGLE_GPU`: `false` (default CPU SwiftShader) or `true` (requests GPU EGL when quota permits; actual browser acceleration must be verified).
+  - `KAGGLE_RUNTIME_DATASET`: optional private runtime dataset (`owner/dataset-slug`). Recommended if PyPI or Chromium downloads fail. See [offline runtime setup](docs/OFFLINE_RUNTIME.md); when configured, browser/dependency installation uses only this dataset and does not enable Kaggle internet.
   - `KAGGLE_INSTALL_BROWSER=true`: opt in to Kaggle internet for installing missing pinned Python packages and Chromium. If unset, the studio requires a preinstalled usable Chromium/Playwright stack and fails clearly if unavailable. Browser page requests remain local-only; no provider keys are embedded. Enable this for the first studio run if the Kaggle image lacks its browser runtime.
   - `ENABLE_GEMINI_TTS`: `true` to enable verified `gemini-3.8-flash-tts` narration
   - `GEMINI_TTS_MODEL`: `gemini-3.8-flash-tts` (default) or `gemini-3.8-flash-lite-tts`
@@ -76,7 +77,7 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 ### Existing bot upgrade
 
-The next approved job uses the new GitHub runner. Set repository variables `RENDER_ENGINE=studio`, `RENDER_QUALITY=draft`, `KAGGLE_INSTALL_BROWSER=true` (for runtime installation when needed), and optionally `ENABLE_GEMINI_TTS=true`, `GEMINI_TTS_VOICE=Charon`, `GEMINI_TTS_MAX_REQUESTS=16`. Put the complete Gemini key in the repository secret `GEMINI_API_KEY`, never a variable or the notebook. No Worker redeployment is necessary for rendering; it is needed only if you want the new help text. The free tier has quotas and a paid project may charge. Do not rerun completed jobs; create a fresh approved job.
+The next approved job uses the new GitHub runner. Set repository variables `RENDER_ENGINE=studio`, `RENDER_QUALITY=draft`, `KAGGLE_INSTALL_BROWSER=true` (for runtime installation when needed), and optionally `ENABLE_GEMINI_TTS=true`, `GEMINI_TTS_VOICE=Charon`, `GEMINI_TTS_MAX_REQUESTS=16`. Put the complete Gemini key in the repository secret `GEMINI_API_KEY`, never a variable or the notebook. If Kaggle logs show DNS or PyPI failures, use the offline runtime dataset instead of repeatedly retrying. No Worker redeployment is necessary for rendering; it is needed only if you want the new help text. The free tier has quotas and a paid project may charge. Do not rerun completed jobs; create a fresh approved job.
 
 This is still a procedural director, not semantic AI character animation: unseen subjects are limited by the reusable original asset library. 3D maps, physics and mechanisms are schematic, not factual geography or validated simulation. Captions are estimated, not verified word-by-word.
 
